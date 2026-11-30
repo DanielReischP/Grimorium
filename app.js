@@ -231,6 +231,7 @@ function openDetail(id){
 
   document.getElementById('detail-panel').classList.add('open');
   document.getElementById('detail-edit').onclick=()=>{ closeDetail(); openModalFicha(id); };
+  document.getElementById('detail-roll').dataset.rollSheet = id;
   
   // Update button "Ver Completa" para ir à página detalhe
   const btnFull = document.getElementById('detail-full');
@@ -286,6 +287,7 @@ function renderDetalhePagina(){
       <div class="detalhe-pagina-meta">${escapeHtml([f.classe,f.nivel].filter(Boolean).join(' · '))} ${escapeHtml([f.raca,f.alinhamento].filter(Boolean).join(' • '))}</div>
     </div>
 
+    <button type="button" class="btn btn-gold" data-roll-sheet="${escapeHtml(f.id)}">🎲 Rolar dados</button>
     <div class="sheet-full-sections">${renderSheetSections(f)}</div>
     <a class="btn btn-gold" href="index.html?editar=${encodeURIComponent(f.id)}#fichas">Editar ficha</a>`;
 }
@@ -315,7 +317,10 @@ function sheetSections(f) {
 function renderSheetSections(f) {
   const sections = sheetSections(f).map(section => `<section class="attr-block">
     <h3 class="attr-block-title">${escapeHtml(section.nome)}</h3>
-    <dl class="sheet-fields">${section.campos.map(field => `<div><dt>${escapeHtml(field.nome)}</dt><dd>${escapeHtml(field.valor)}</dd></div>`).join('')}</dl>
+    <dl class="sheet-fields">${section.campos.map(field => {
+      const roll = parseDice(field.valor) ? ` <button type="button" class="dice-field" data-roll-sheet="${escapeHtml(f.id)}" data-expression="${escapeHtml(field.valor)}" data-field="${escapeHtml(field.nome)}">Rolar</button>` : '';
+      return `<div><dt>${escapeHtml(field.nome)}</dt><dd>${escapeHtml(field.valor)}${roll}</dd></div>`;
+    }).join('')}</dl>
   </section>`);
   if (f.campanha) sections.push(`<section class="attr-block"><h3 class="attr-block-title">Campanha</h3>${escapeHtml(f.campanha)}</section>`);
   return sections.join('');
@@ -600,6 +605,7 @@ document.addEventListener('click', e=>{
 });
 
 document.addEventListener('keydown',e=>{
+  if(document.querySelector('.dice-dialog[open]')) return;
   if(document.getElementById('campaign-dialog')?.open) return;
   if(e.key==='Escape'){ closeModalFicha(); closeCustomModal(); closeDetail(); closeCtx(); }
   if(e.key==='n'&&!document.getElementById('content')?.hidden&&!e.target.matches('input,select,textarea')) openModalFicha();

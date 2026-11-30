@@ -1,0 +1,33 @@
+# Grimorium
+
+Organizador de campanhas de RPG de mesa com fichas personalizáveis e rolagem de dados. Cada mesa pode definir as características dos personagens e reunir sessões, pistas e anotações em uma campanha.
+
+## Como experimentar
+
+Abra `index.html` em um navegador moderno. Na tela **Campanhas**, cadastre uma mesa. Em **Minhas Fichas**, escolha **Nova Ficha**, informe o nome do personagem e selecione a campanha.
+
+## Fichas e dados
+
+- Comece com uma ficha em branco ou adicione os campos de fantasia clássica.
+- Crie seções como **Atributos**, **Inventário** ou **Rituais**. Cada campo tem nome e valor editáveis. Os modificadores são manuais.
+- Para um teste avulso, abra uma ficha e escolha **Rolar dados**. Digite a expressão e clique em **Rolar**.
+- Para associar uma rolagem a uma característica, escreva, por exemplo, `2d6 + 3` como valor de **Cura**. Ao visualizar a ficha, clique em **Rolar** ao lado de Cura. O resultado mostra cada dado e o total com o modificador.
+- O rolador aceita `d20`, `3d6` e `1d8 - 2`, com até 100 dados de 2 a 1000 faces por rolagem. Uma rolagem não altera os valores da ficha.
+
+## Organização do projeto
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `index.html` e `detalhe.html` | Painel principal, formulários e visualização completa do personagem |
+| `app.js` | Criação, edição, busca, destaque, importação e exportação das fichas |
+| `campaigns.js` | Campanhas, sessões e notas vinculadas à mesa |
+| `dice.js` | Interpretação das expressões, sorteio dos dados e apresentação dos resultados |
+| `style.css` e `campaigns.css` | Tema visual e estilos responsivos |
+
+O projeto usa HTML, CSS, JavaScript e Bootstrap. Fichas, campanhas, sessões e notas ficam no armazenamento local do navegador. As rolagens são individuais, com resultado exibido na janela da ficha. O repositório contém o código do site. Os registros criados durante as partidas ficam no dispositivo do jogador.
+
+## Histórico de desenvolvimento
+
+- **Base do organizador** — cadastro de campanhas, diário de sessões e notas vinculadas à mesa.
+- **Editor de fichas** — correção da janela de criação, campos e seções livres, leitura de fichas antigas e visualização completa.
+- **Rolagem de dados** — testes avulsos e rolagens diretamente nos campos, com detalhamento dos dados e suporte a bônus e penalidades.
