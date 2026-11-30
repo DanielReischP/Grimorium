@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campanhas | Grimorium</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400;1,600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="campaigns.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-toggle" id="sidebarToggle" data-tip="Recolher menu">◀</div>
+
+    <div class="sidebar-brand">
+      <div class="brand-rune">⚔</div>
+      <div class="brand-name">Grimorium</div>
+      <div class="brand-sub">Diário de RPG</div>
+    </div>
+
+    <div class="nav-section-label">Navegação</div>
+    <nav aria-label="Áreas do Grimorium">
+      <a class="nav-item" href="#campanhas" data-route="campanhas"><span class="nav-icon" aria-hidden="true">⚔</span><span class="nav-label">Campanhas</span><span class="nav-badge" id="campaign-total">0</span></a>
+      <a class="nav-item" href="#sessoes" data-route="sessoes"><span class="nav-icon" aria-hidden="true">◇</span><span class="nav-label">Sessões</span></a>
+      <a class="nav-item" href="#notas" data-route="notas"><span class="nav-icon" aria-hidden="true">✎</span><span class="nav-label">Notas</span></a>
+      <a class="nav-item" href="#fichas" data-route="fichas"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Minhas Fichas</span><span class="nav-badge" id="badge-fichas">0</span></a>
+    </nav>
+    <button class="nav-item" type="button" id="nav-custom" data-action="custom"><span class="nav-icon" aria-hidden="true">◐</span><span class="nav-label">Aparência</span></button>
+  </aside>
+
+  <div class="main">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Campanhas</h1>
+        <div class="topbar-crumb">Grimorium › <span id="crumb-text">Campanhas</span></div>
+      </div>
+      <div class="topbar-right" id="sheet-actions" hidden>
+        <button class="btn btn-ghost btn-sm" id="btn-export" data-tip="Exportar fichas">⬇ Exportar</button>
+        <button class="btn btn-ghost btn-sm" id="btn-import" data-tip="Importar fichas">📤 Importar</button>
+        <button class="btn btn-primary btn-sm" id="btn-nova-top">✦ Nova Ficha</button>
+      </div>
+    </div>
+
+    <main class="content" id="campaign-workspace" aria-labelledby="page-title"></main>
+    <div class="content" id="content" hidden>
+
+      <div class="section-label">✦ Personagens em Destaque</div>
+      <div id="carouselDestaque" class="carousel slide carousel-destaque mb-4" data-bs-ride="carousel">
+        <div class="carousel-indicators" id="carousel-indicators"></div>
+        <div class="carousel-inner" id="carousel-inner"></div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#carouselDestaque" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#carouselDestaque" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Próximo</span>
+        </button>
+      </div>
+
+      <div class="quick-stats" id="quick-stats">
+        <div class="qstat"><div class="qstat-icon">📜</div><div class="qstat-val" id="qs-fichas">0</div><div class="qstat-label">Fichas Ativas</div></div>
+        <div class="qstat"><div class="qstat-icon">⚔</div><div class="qstat-val" id="qs-campanhas">0</div><div class="qstat-label">Campanhas</div></div>
+        <div class="qstat"><div class="qstat-icon">🎲</div><div class="qstat-val" id="qs-sessoes">0</div><div class="qstat-label">Sessões Registradas</div></div>
+        <div class="qstat"><div class="qstat-icon">⭐</div><div class="qstat-val" id="qs-nivel">—</div><div class="qstat-label">Nível Médio</div></div>
+      </div>
+
+      <div class="searchbar">
+        <span>🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar fichas por nome, classe ou campanha...">
+        <div class="filter-chip" id="filter-all" data-filter="all">Todos</div>
+        <div class="filter-chip" id="filter-ativo" data-filter="active">Ativos</div>
+        <div class="filter-chip" id="filter-baixo" data-filter="low">HP Baixo</div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="todas">Todas as Fichas</div>
+        <div class="tab" data-tab="campanha">Em Campanha</div>
+        <div class="tab" data-tab="arquivadas">Arquivadas</div>
+        <div class="tab" data-tab="compartilhadas">Compartilhadas</div>
+      </div>
+
+      <div class="section-label" id="section-label">Fichas</div>
+
+      <div class="row" id="cards-grid"></div>
+
+      <div class="section-label" style="margin-top:32px">👤 Sobre o Criador</div>
+      <div class="row justify-content-center mb-4">
+        <div class="col-12 col-md-8 col-lg-6">
+          <div class="sobre-card">
+            <div class="sobre-avatar">D</div>
+            <h3 class="sobre-nome">Daniel</h3>
+            <div class="sobre-curso">Análise e Desenvolvimento de Sistemas</div>
+            <div class="sobre-semestre">2º Semestre</div>
+            <p class="sobre-texto">
+              Criado como projeto acadêmico para a disciplina de Desenvolvimento Web.
+              O Grimorium nasceu da paixão por RPG de mesa e do desafio de transformar
+              fichas de personagens em uma experiência digital imersiva.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-panel-inner" id="detail-inner">
+      <div class="panel-close" id="panel-close">✕</div>
+      <div class="detail-header" id="detail-header">
+        <div class="detail-header-bg" id="detail-header-bg"></div>
+        <div class="detail-header-deco" id="detail-header-deco">⚔</div>
+        <div class="detail-avatar" id="detail-avatar">⚔</div>
+        <div class="detail-char-name" id="detail-name">—</div>
+        <div class="detail-char-meta" id="detail-meta">—</div>
+        <div class="detail-actions">
+          <button class="btn btn-ghost btn-sm" id="detail-edit">✏ Editar</button>
+          <button class="btn btn-gold btn-sm">🎲 Jogar</button>
+          <button class="btn btn-ghost btn-sm" id="detail-export-pdf">⬇ PDF</button>
+        </div>
+      </div>
+      <div class="detail-body" id="detail-body"></div>
+      <div class="detail-footer">
+        <button class="btn btn-ghost btn-sm" style="flex:1" id="detail-full">📋 Ver Completa</button>
+        <button class="btn btn-primary btn-sm" style="flex:1">🗡 Sessão</button>
+      </div>
+    </div>
+  </div>
+
+</div><div class="modal-overlay" id="modal-ficha">
+  <div class="grimorium-modal">
+    <div class="modal-header">
+      <span style="font-size:18px">📜</span>
+      <div class="modal-title" id="modal-ficha-title">Nova Ficha</div>
+      <div class="modal-close" id="modal-ficha-close">✕</div>
+    </div>
+    <div class="modal-body">
+      <label class="form-label" for="f-nome">Nome do personagem</label>
+      <input class="form-input" id="f-nome" required>
+      <label class="form-label" for="f-campanha">Campanha</label>
+      <input class="form-input" id="f-campanha" list="campaign-options">
+      <datalist id="campaign-options"></datalist>
+      <label><input id="f-destaque" type="checkbox"> Destacar esta ficha</label>
+      <div id="sheet-sections"></div>
+      <button type="button" id="classic-sheet" class="btn btn-ghost">Adicionar campos de fantasia clássica</button>
+      <button type="button" id="add-sheet-section" class="btn btn-gold-outline">Adicionar seção</button>
+      <div class="form-footer">
+        <button class="btn btn-ghost" id="modal-ficha-cancel">Cancelar</button>
+        <button class="btn btn-primary" id="modal-ficha-save">✦ Salvar Ficha</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-custom">
+  <div class="grimorium-modal custom-modal">
+    <div class="modal-header">
+      <span style="font-size:18px">🎨</span>
+      <div class="modal-title">Customizar Interface</div>
+      <div class="modal-close" id="modal-custom-close">✕</div>
+    </div>
+    <div class="modal-body">
+
+      <div class="custom-section">
+        <div class="custom-section-title">Tema de Cor</div>
+        <div class="theme-grid">
+          <div class="theme-swatch active" data-theme="" style="background:linear-gradient(135deg,#1a1208,#b8860b)"><span>Clássico</span></div>
+          <div class="theme-swatch" data-theme="shadow" style="background:linear-gradient(135deg,#0d0d18,#7b68ee)"><span>Sombra</span></div>
+          <div class="theme-swatch" data-theme="blood" style="background:linear-gradient(135deg,#1a0808,#cc2200)"><span>Sangue</span></div>
+          <div class="theme-swatch" data-theme="forest" style="background:linear-gradient(135deg,#0a140a,#4a8b2a)"><span>Floresta</span></div>
+          <div class="theme-swatch" data-theme="ocean" style="background:linear-gradient(135deg,#0a0e1a,#1a6b8b)"><span>Oceano</span></div>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">Cores Personalizadas</div>
+        <div class="color-row">
+          <span class="color-label">Cor de Destaque (Ouro)</span>
+          <input type="color" class="color-input" id="c-gold" value="#b8860b">
+        </div>
+        <div class="color-row">
+          <span class="color-label">Cor de Perigo (Vermelho)</span>
+          <input type="color" class="color-input" id="c-red" value="#8b1a1a">
+        </div>
+        <div class="color-row">
+          <span class="color-label">Fundo Principal</span>
+          <input type="color" class="color-input" id="c-bg" value="#1a1208">
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">Tipografia</div>
+        <div class="font-option">
+          <span class="color-label">Fonte dos Títulos</span>
+          <select class="font-select" id="font-display-sel">
+            <option value="'Cinzel', serif">Cinzel (Clássica)</option>
+            <option value="'IM Fell English', serif">IM Fell English</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'Times New Roman', serif">Times New Roman</option>
+          </select>
+        </div>
+        <div class="font-option">
+          <span class="color-label">Fonte do Corpo</span>
+          <select class="font-select" id="font-body-sel">
+            <option value="'Crimson Text', serif">Crimson Text</option>
+            <option value="Georgia, serif">Georgia</option>
+            <option value="'IM Fell English', serif">IM Fell English</option>
+            <option value="Palatino, serif">Palatino</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="custom-section">
+        <div class="custom-section-title">Layout & Espaçamento</div>
+        <div class="range-row">
+          <span class="range-label">Largura Sidebar</span>
+          <input type="range" class="range-input" id="r-sidebar" min="160" max="280" value="220">
+          <span class="range-val" id="r-sidebar-val">220px</span>
+        </div>
+        <div class="range-row">
+          <span class="range-label">Tamanho dos Cards</span>
+          <input type="range" class="range-input" id="r-cards" min="160" max="280" value="200">
+          <span class="range-val" id="r-cards-val">200px</span>
+        </div>
+        <div class="range-row">
+          <span class="range-label">Espaço entre cards</span>
+          <input type="range" class="range-input" id="r-gap" min="6" max="28" value="14">
+          <span class="range-val" id="r-gap-val">14px</span>
+        </div>
+      </div>
+
+      <div class="form-footer">
+        <button class="btn btn-ghost" id="custom-reset">↺ Resetar</button>
+        <button class="btn btn-primary" id="custom-apply">✦ Aplicar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ctx-menu" id="ctx-menu">
+  <div class="ctx-item" id="ctx-view">👁 Visualizar</div>
+  <div class="ctx-item" id="ctx-edit">✏ Editar</div>
+  <div class="ctx-item" id="ctx-dupe">📋 Duplicar</div>
+  <div class="ctx-divider"></div>
+  <div class="ctx-item" id="ctx-export-one">⬇ Exportar Ficha</div>
+  <div class="ctx-divider"></div>
+  <div class="ctx-item danger" id="ctx-delete">🗑 Excluir</div>
+</div>
+
+<dialog id="campaign-dialog" aria-labelledby="campaign-dialog-title">
+  <form>
+    <h2 id="campaign-dialog-title"></h2>
+    <label><span>Nome da campanha</span><input name="nome" maxlength="120" required></label>
+    <label data-fields="campanhas" hidden>Sistema
+      <input name="sistema" maxlength="100" placeholder="Ex.: Ordem Paranormal, D&D 5e">
+    </label>
+    <label data-fields="campanhas" hidden>Status
+      <select name="status">
+        <option>Planejada</option>
+        <option>Em andamento</option>
+        <option>Pausada</option>
+        <option>Concluída</option>
+      </select>
+    </label>
+    <label data-fields="sessoes notas" hidden>Campanha
+      <select name="campanhaId" required></select>
+    </label>
+    <label data-fields="sessoes" hidden>Data da sessão
+      <input type="date" name="data" max="9999-12-31" required>
+    </label>
+    <label>Descrição<textarea name="descricao" rows="5" maxlength="12000"></textarea></label>
+    <p id="campaign-save-error" role="alert"></p>
+    <div class="gm-record-actions">
+      <button class="gm-button" type="button" id="campaign-cancel">Cancelar</button>
+      <button class="gm-button gm-primary" type="submit">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="app.js"></script>
+<script src="campaigns.js"></script>
+</body>
+</html>
