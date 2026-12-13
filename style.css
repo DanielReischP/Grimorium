@@ -744,6 +744,29 @@ body {
 .dice-dialog label,.dice-dialog output { display:block; margin-top:1rem; }
 .dice-dialog p { margin:.5rem 0 1rem; }
 .dice-actions { display:flex; gap:.5rem; }
+.dice-tray:not(:empty) {
+  display:flex; align-items:center; justify-content:space-evenly; height:8rem;
+  margin-top:1rem; overflow:hidden; perspective:650px; color:var(--gold3);
+  border:1px solid var(--border); border-radius:8px;
+  background:radial-gradient(ellipse, #433019, var(--bg3) 85%);
+}
+.dice-cube {
+  --edge:clamp(32px,10vw,48px);
+  width:var(--edge); height:var(--edge); position:relative;
+  transform-style:preserve-3d; transform:rotateX(-12deg) rotateY(18deg);
+}
+.dice-cube span {
+  position:absolute; inset:0; display:grid; place-items:center; backface-visibility:hidden;
+  background:linear-gradient(135deg,#a53231,#500c16); color:#fff2bf;
+  font:bold calc(var(--edge) * .37) Georgia,serif;
+  border:1px solid #ebc676; border-radius:12%; box-shadow:inset 0 0 6px #3007;
+  transform:var(--turn,rotateY(0deg)) translateZ(calc(var(--edge) / 2));
+}
+.dice-cube span:nth-child(2) { --turn:rotateY(90deg); }
+.dice-cube span:nth-child(3) { --turn:rotateX(90deg); background:#be5041; }
+.dice-cube span:nth-child(4) { --turn:rotateX(-90deg); }
+.dice-cube span:nth-child(5) { --turn:rotateY(-90deg); background:#550e16; }
+.dice-cube span:nth-child(6) { --turn:rotateY(180deg); }
 .dice-field { border:1px solid currentColor; border-radius:4px; color:inherit; background:transparent; padding:.1rem .55rem; }
 .sheet-full-sections { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:1rem; margin:1rem 0; }
 .card-attrs .attr-chip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }

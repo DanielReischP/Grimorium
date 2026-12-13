@@ -14,6 +14,38 @@ function rollDice({ count, faces, bonus }, random = Math.random) {
   return { values, total: values.reduce((sum, value) => sum + value, bonus) };
 }
 
+async function animateDice(tray, values, faces) {
+  tray.replaceChildren();
+  const animations = [];
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visible = values.slice(0, 4);
+  visible.forEach((value, index) => {
+    const cube = document.createElement('div');
+    cube.className = 'dice-cube';
+    for (let side = 0; side < 6; side++) {
+      const face = document.createElement('span');
+      face.textContent = (value - 1 + side) % faces + 1;
+      cube.append(face);
+    }
+    tray.append(cube);
+    if (!motion || !cube.animate) return;
+    const direction = index % 2 ? -1 : 1;
+    const spin = (x, y, angle) =>
+      `translate(${direction * x}px,${y}px) rotateX(${angle - 12}deg) rotateY(${direction * angle + 18}deg)`;
+    const animation = cube.animate([
+      { transform: spin(-160, -42, 720), easing: 'ease-in' },
+      { transform: spin(-76, 12, 360), offset: .38, easing: 'ease-out' },
+      { transform: spin(-41, -16, 206), offset: .56, easing: 'ease-in' },
+      { transform: spin(-14, 12, 72), offset: .76, easing: 'ease-out' },
+      { transform: spin(-6, -4, 28), offset: .88 },
+      { transform: spin(0, 0, 0) }
+    ], { duration: 880, delay: index * 65, fill: 'backwards' });
+    animations.push(animation.finished);
+  });
+  if (values.length > visible.length) tray.append('+' + (values.length - visible.length));
+  await Promise.allSettled(animations);
+}
+
 function openDice(sheet, expression = '1d20', fieldName = '') {
   const dialog = document.createElement('dialog');
   dialog.className = 'dice-dialog';
@@ -23,21 +55,30 @@ function openDice(sheet, expression = '1d20', fieldName = '') {
     <p>Use de 1 a 100 dados com 2 a 1000 faces. Ex.: 2d6 + 3.</p>
     <div class="dice-actions"><button class="btn btn-gold" type="submit">Rolar</button>
     <button class="btn btn-ghost" type="button">Fechar</button></div></form>
+    <div class="dice-tray" aria-hidden="true"></div>
     <output aria-live="polite"></output>`;
   const form = dialog.querySelector('form');
   const input = form.elements.expression;
   const output = dialog.querySelector('output');
   dialog.querySelector('h2').textContent = [sheet.nome, fieldName || 'Rolagem de dados'].join(' · ');
   input.value = expression;
-  form.onsubmit = event => {
+  const tray = dialog.querySelector('.dice-tray');
+  const submit = form.querySelector('[type="submit"]');
+  form.onsubmit = async event => {
     event.preventDefault();
+    if (submit.disabled) return;
     const dice = parseDice(input.value);
     if (!dice) {
+      tray.replaceChildren();
       output.textContent = 'Expressão inválida. Tente d20, 2d6 + 3 ou 1d8 - 1.';
       input.focus();
       return;
     }
     const { values, total } = rollDice(dice);
+    submit.disabled = input.readOnly = true;
+    output.textContent = 'Rolando…';
+    await animateDice(tray, values, dice.faces);
+    submit.disabled = input.readOnly = false;
     const modifier = dice.bonus ? (dice.bonus > 0 ? ' + ' : ' − ') + Math.abs(dice.bonus) : '';
     output.textContent = 'Total ' + total + '   ·   [' + values.join(', ') + ']' + modifier;
   };
