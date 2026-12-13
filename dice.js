@@ -14,38 +14,195 @@ function rollDice({ count, faces, bonus }, random = Math.random) {
   return { values, total: values.reduce((sum, value) => sum + value, bonus) };
 }
 
-async function animateDice(tray, values, faces) {
-  tray.replaceChildren();
-  const animations = [];
-  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const visible = values.slice(0, 4);
-  visible.forEach((value, index) => {
-    const cube = document.createElement('div');
-    cube.className = 'dice-cube';
-    for (let side = 0; side < 6; side++) {
-      const face = document.createElement('span');
-      face.textContent = (value - 1 + side) % faces + 1;
-      cube.append(face);
-    }
-    tray.append(cube);
-    if (!motion || !cube.animate) return;
-    const direction = index % 2 ? -1 : 1;
-    const spin = (x, y, angle) =>
-      `translate(${direction * x}px,${y}px) rotateX(${angle - 12}deg) rotateY(${direction * angle + 18}deg)`;
-    const animation = cube.animate([
-      { transform: spin(-160, -42, 720), easing: 'ease-in' },
-      { transform: spin(-76, 12, 360), offset: .38, easing: 'ease-out' },
-      { transform: spin(-41, -16, 206), offset: .56, easing: 'ease-in' },
-      { transform: spin(-14, 12, 72), offset: .76, easing: 'ease-out' },
-      { transform: spin(-6, -4, 28), offset: .88 },
-      { transform: spin(0, 0, 0) }
-    ], { duration: 880, delay: index * 65, fill: 'backwards' });
-    animations.push(animation.finished);
-  });
-  if (values.length > visible.length) tray.append('+' + (values.length - visible.length));
-  await Promise.allSettled(animations);
+// Pontos dos sólidos centrados na origem. O eixo Z aponta para o jogador.
+function diceShape(faces) {
+  return [2, 4, 6, 8, 10, 12, 20].reduce((best, n) =>
+    Math.abs(n - faces) <= Math.abs(best - faces) ? n : best);
 }
 
+const diceMeshes = new Map();
+function diceMesh(shape) {
+  if (diceMeshes.has(shape)) return diceMeshes.get(shape);
+  const phi = (1 + Math.sqrt(5)) / 2;
+  const points = [];
+  const signs = [-1, 1];
+  for (const x of signs) {
+    if (shape === 8) points.push([x,0,0], [0,x,0], [0,0,x]);
+    for (const y of signs) {
+      for (const z of signs) {
+        if (shape === 6 || shape === 12 || (shape === 4 && x*y*z === 1)) points.push([x,y,z]);
+      }
+      if (shape === 12 || shape === 20) {
+        const a = shape === 12 ? x / phi : x;
+        points.push([0,a,y*phi], [a,y*phi,0], [y*phi,0,a]);
+      }
+    }
+  }
+  if (shape === 10) {
+    // Trapézoedro pentagonal. A altura alternada mantém as quatro pontas coplanares.
+    const h = Math.tan(Math.PI / 10) ** 2;
+    points.push([0,0,1], [0,0,-1]);
+    for (let i = 0; i < 10; i++) {
+      const angle = i * Math.PI / 5;
+      points.push([Math.cos(angle), Math.sin(angle), i % 2 ? h : -h]);
+    }
+  }
+
+  const dot = (a,b) => a.reduce((sum,v,i) => sum + v*b[i], 0);
+  const sub = (a,b) => a.map((v,i) => v-b[i]);
+  const unit = a => { const length = Math.hypot(...a); return a.map(v => v/length); };
+  const cross = ([x,y,z],[a,b,c]) => [y*c-z*b, z*a-x*c, x*b-y*a];
+  const radius = Math.max(...points.map(p => Math.hypot(...p)));
+  const polygons = [];
+  const seen = new Set();
+  // Cada plano que deixa todos os outros vértices do mesmo lado define uma face.
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i+1; j < points.length; j++) {
+      for (let k = j+1; k < points.length; k++) {
+        const origin = points[i];
+        let normal = unit(cross(sub(points[j],origin), sub(points[k],origin)));
+        if (dot(normal,origin) < 0) normal = normal.map(v => -v);
+        const distances = points.map(p => dot(normal,sub(p,origin)));
+        if (distances.some(d => d > 1e-6)) continue;
+        const ids = points.map((_,n) => n).filter(n => Math.abs(distances[n]) < 1e-6);
+        if (seen.has(ids.join())) continue;
+        seen.add(ids.join());
+        const center = origin.map((_,axis) => ids.reduce((s,n) => s+points[n][axis],0)/ids.length);
+        const up = unit(sub(origin,center));
+        const right = cross(up,normal);
+        const angle = n => {
+          const p = sub(points[n],center);
+          return Math.atan2(dot(p,up),dot(p,right));
+        };
+        ids.sort((a,b) => angle(a)-angle(b));
+        polygons.push({ ids, normal, up, right });
+      }
+    }
+  }
+  let { right, up, normal } = polygons[0];
+  if (shape === 6) {
+    up = unit(sub(up,right));
+    right = cross(up,normal);
+  }
+  const mesh = polygons.map(({ids}) => ids.map(id =>
+    [right,up,normal].map(axis => dot(points[id],axis)/radius)));
+  diceMeshes.set(shape,mesh);
+  return mesh;
+}
+
+function drawDie(ctx, shape, faces, value, turn) {
+  ctx.clearRect(0,0,240,240);
+  ctx.save();
+  ctx.translate(120,120);
+  ctx.lineJoin = 'round';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (shape === 2) {
+    const flip = Math.cos(turn * 1.5);
+    ctx.rotate(turn / 2);
+    ctx.fillStyle = '#97541a';
+    ctx.beginPath();
+    ctx.ellipse(0,0,92,Math.abs(flip)*84+9,0,0,2*Math.PI);
+    ctx.fill();
+    ctx.scale(1,Math.max(.001,Math.abs(flip)));
+    const gold = ctx.createLinearGradient(-60,-80,60,80);
+    gold.addColorStop(0,'#fff1ab');
+    gold.addColorStop(.5,'#df9726');
+    gold.addColorStop(1,'#ffdf78');
+    ctx.fillStyle = gold;
+    ctx.strokeStyle = '#824512';
+    ctx.lineWidth = 4;
+    for (const r of [91,77,69]) {
+      ctx.beginPath();
+      ctx.arc(0,0,r,0,2*Math.PI);
+      if (r === 91) ctx.fill();
+      ctx.stroke();
+    }
+    ctx.font = 'bold 98px Georgia';
+    ctx.fillStyle = '#613211';
+    ctx.fillText(flip >= 0 ? value : 3-value,0,5);
+  } else {
+    const xAngle = turn + (shape === 6 ? -.27 : .08);
+    const yAngle = turn * 1.5 + (shape === 6 ? .32 : -.07);
+    const rotate = ([x,y,z]) => {
+      const a = y*Math.cos(xAngle)-z*Math.sin(xAngle);
+      const b = y*Math.sin(xAngle)+z*Math.cos(xAngle);
+      return [x*Math.cos(yAngle)+b*Math.sin(yAngle), a, b*Math.cos(yAngle)-x*Math.sin(yAngle)];
+    };
+    diceMesh(shape).forEach((polygon,index) => {
+      const vertices = polygon.map(rotate);
+      const [a,b,c] = vertices;
+      const u = b.map((v,i) => v-a[i]), v = c.map((n,i) => n-a[i]);
+      const nx = u[1]*v[2]-u[2]*v[1], ny = u[2]*v[0]-u[0]*v[2], nz = u[0]*v[1]-u[1]*v[0];
+      if (nz <= 0) return;
+      const length = Math.hypot(nx,ny,nz);
+      const light = 26 + 18*(nz + .7*ny - .5*nx)/length;
+      ctx.beginPath();
+      for (const [x,y] of vertices) ctx.lineTo(112*x,-112*y);
+      ctx.closePath();
+      ctx.fillStyle = `hsl(354 68% ${light}%)`;
+      ctx.fill();
+      ctx.strokeStyle = '#f5cb80';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      if (nz/length < .48 || (index && turn === 0)) return;
+      const center = [0,1].map(i => vertices.reduce((sum,p) => sum+p[i],0)*112/vertices.length);
+      ctx.save();
+      if (index) ctx.globalAlpha = Math.min(1, Math.abs(turn), (nz/length-.48)*5);
+      ctx.translate(center[0],-center[1]);
+      if (shape === 4) {
+        ctx.save();
+        ctx.scale(.82,.82);
+        ctx.translate(-center[0],center[1]);
+        ctx.beginPath();
+        for (const [x,y] of vertices) ctx.lineTo(112*x,-112*y);
+        ctx.closePath();
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.scale(1,nz/length);
+      ctx.fillStyle = '#fff5cd';
+      const size = shape === 20 ? 44 : shape === 10 ? 47 : 60;
+      ctx.font = 'bold ' + size + 'px Georgia';
+      ctx.fillText((value-1+index)%faces+1,0,shape === 20 ? 7 : 2,shape === 20 ? 51 : 72);
+      ctx.restore();
+    });
+  }
+  ctx.restore();
+}
+
+async function animateDice(tray, values, faces) {
+  tray.replaceChildren();
+  const shape = diceShape(faces);
+  const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const visible = values.slice(0,4);
+  const animations = visible.map((value,index) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 240;
+    canvas.className = 'dice-model';
+    tray.append(canvas);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    if (!motion) return drawDie(ctx,shape,faces,value,0);
+    const start = performance.now() + index*55;
+    const direction = index % 2 ? -1 : 1;
+    return new Promise(resolve => {
+      function frame(now) {
+        const t = Math.min(1,Math.max(0,(now-start)/950));
+        const remaining = (1-t)**1.65;
+        const bounce = Math.abs(Math.sin(t*3*Math.PI))*(1-t)*(shape === 2 ? 50 : 34);
+        canvas.style.transform = `translate(${-direction*118*remaining}px,${-bounce}px)`;
+        drawDie(ctx,shape,faces,value,direction*4*Math.PI*remaining);
+        if (t < 1 && canvas.isConnected) requestAnimationFrame(frame);
+        else resolve();
+      }
+      frame(performance.now());
+    });
+  });
+  if (values.length > visible.length) tray.append('+' + (values.length-visible.length));
+  await Promise.all(animations);
+}
 function diceHistoryKey(id) {
   return 'grimoire_rolls_' + id;
 }
