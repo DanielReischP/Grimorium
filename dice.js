@@ -46,6 +46,62 @@ async function animateDice(tray, values, faces) {
   await Promise.allSettled(animations);
 }
 
+function diceHistoryKey(id) {
+  return 'grimoire_rolls_' + id;
+}
+
+function setupDiceHistory(dialog, sheet) {
+  const key = diceHistoryKey(sheet.id);
+  const list = dialog.querySelector('ol');
+  const clear = dialog.querySelector('.dice-clear');
+  const warning = dialog.querySelector('[role="status"]');
+  function read() {
+    const records = JSON.parse(localStorage.getItem(key) ?? '[]');
+    if (!Array.isArray(records)) throw new Error('Histórico inválido');
+    return records;
+  }
+  function render() {
+    try {
+      const records = read();
+      list.replaceChildren();
+      for (const record of records) {
+        const row = document.createElement('li');
+        const heading = document.createElement('strong');
+        heading.textContent = record.field + ' · Total ' + record.total;
+        const time = document.createElement('small');
+        time.textContent = new Date(record.date).toLocaleString('pt-BR');
+        row.append(heading, time, record.expression + ' → [' + record.values.join(', ') + ']');
+        list.append(row);
+      }
+      clear.hidden = !records.length;
+      if (!records.length) list.append('Nenhuma rolagem nesta ficha.');
+    } catch {
+      warning.textContent = 'Não foi possível ler o histórico.';
+    }
+  }
+  clear.onclick = () => {
+    if (!confirm('Limpar todas as rolagens de ' + sheet.nome + '?')) return;
+    try {
+      localStorage.removeItem(key);
+      warning.textContent = '';
+      render();
+    } catch {
+      warning.textContent = 'Não foi possível limpar o histórico.';
+    }
+  };
+  render();
+  return record => {
+    try {
+      const records = [record, ...read()].slice(0, 100);
+      localStorage.setItem(key, JSON.stringify(records));
+      warning.textContent = '';
+    } catch {
+      warning.textContent = 'Rolagem não salva. Verifique o armazenamento do navegador.';
+    }
+    return render;
+  };
+}
+
 function openDice(sheet, expression = '1d20', fieldName = '') {
   const dialog = document.createElement('dialog');
   dialog.className = 'dice-dialog';
@@ -56,7 +112,13 @@ function openDice(sheet, expression = '1d20', fieldName = '') {
     <div class="dice-actions"><button class="btn btn-gold" type="submit">Rolar</button>
     <button class="btn btn-ghost" type="button">Fechar</button></div></form>
     <div class="dice-tray" aria-hidden="true"></div>
-    <output aria-live="polite"></output>`;
+    <output aria-live="polite"></output>
+    <div role="status"></div>
+    <details class="dice-history"><summary>Histórico de rolagens</summary>
+      <ol></ol>
+      <button type="button" class="btn btn-ghost dice-clear">Limpar histórico</button>
+    </details>`;
+  const saveRoll = setupDiceHistory(dialog, sheet);
   const form = dialog.querySelector('form');
   const input = form.elements.expression;
   const output = dialog.querySelector('output');
@@ -75,14 +137,21 @@ function openDice(sheet, expression = '1d20', fieldName = '') {
       return;
     }
     const { values, total } = rollDice(dice);
+    const refreshHistory = saveRoll({
+      date: new Date().toISOString(), field: fieldName || 'Teste avulso',
+      expression: input.value.trim(), values, total
+    });
+    dialog.querySelector('.dice-clear').disabled = true;
     submit.disabled = input.readOnly = true;
     output.textContent = 'Rolando…';
     await animateDice(tray, values, dice.faces);
+    refreshHistory();
+    dialog.querySelector('.dice-clear').disabled = false;
     submit.disabled = input.readOnly = false;
     const modifier = dice.bonus ? (dice.bonus > 0 ? ' + ' : ' − ') + Math.abs(dice.bonus) : '';
     output.textContent = 'Total ' + total + '   ·   [' + values.join(', ') + ']' + modifier;
   };
-  dialog.querySelector('[type="button"]').onclick = () => dialog.close();
+  form.querySelector('[type="button"]').onclick = () => dialog.close();
   dialog.addEventListener('close', () => dialog.remove(), { once:true });
   document.body.append(dialog);
   dialog.showModal();

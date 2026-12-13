@@ -744,6 +744,12 @@ body {
 .dice-dialog label,.dice-dialog output { display:block; margin-top:1rem; }
 .dice-dialog p { margin:.5rem 0 1rem; }
 .dice-actions { display:flex; gap:.5rem; }
+.dice-history { margin-top:1rem; padding-top:.75rem; border-top:1px solid var(--border); }
+.dice-history summary { cursor:pointer; color:var(--gold3); }
+.dice-history ol { list-style:none; padding:0; margin:.6rem 0; max-height:32vh; overflow:auto; overflow-wrap:anywhere; }
+.dice-history li { padding:.55rem 0; border-bottom:1px solid var(--border); }
+.dice-history small { display:block; color:var(--parch3); }
+.dice-history strong { color:var(--gold3); }
 .dice-tray:not(:empty) {
   display:flex; align-items:center; justify-content:space-evenly; height:8rem;
   margin-top:1rem; overflow:hidden; perspective:650px; color:var(--gold3);

@@ -481,8 +481,12 @@ function importFile(){
       try{
         const data=JSON.parse(ev.target.result);
         if(Array.isArray(data)){
+          const histories = fichas.map(f => diceHistoryKey(f.id)).filter(key => localStorage.getItem(key));
+          if (histories.length && !confirm('Importar substitui as fichas e apaga os históricos de rolagens atuais. Continuar?')) return;
           fichas=data; nextId=Math.max(...fichas.map(f=>f.id),0)+1;
-          save(); renderCarousel(); renderCards(); showToast('📤 Importado com sucesso!');
+          save();
+          histories.forEach(key => localStorage.removeItem(key));
+          renderCarousel(); renderCards(); showToast('📤 Importado com sucesso!');
         }
       }catch{ showToast('⚠ Arquivo inválido!'); }
     };
@@ -587,7 +591,9 @@ on('ctx-delete', btn=>{
     if(confirm('Excluir esta ficha permanentemente?')){
       fichas=fichas.filter(f=>f.id!==ctxTargetId);
       if(selectedId===ctxTargetId) closeDetail();
-      save(); renderCarousel(); renderCards(); showToast('🗑 Ficha excluída.');
+      save();
+      localStorage.removeItem(diceHistoryKey(ctxTargetId));
+      renderCarousel(); renderCards(); showToast('🗑 Ficha excluída.');
     }
     closeCtx();
   };

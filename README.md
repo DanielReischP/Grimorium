@@ -14,6 +14,10 @@ Abra `index.html` em um navegador moderno. Na tela **Campanhas**, cadastre uma m
 - Para associar uma rolagem a uma característica, escreva, por exemplo, `2d6 + 3` como valor de **Cura**. Ao visualizar a ficha, clique em **Rolar** ao lado de Cura. O resultado mostra cada dado e o total com o modificador.
 - O rolador aceita `d20`, `3d6` e `1d8 - 2`, com até 100 dados de 2 a 1000 faces por rolagem. Uma rolagem não altera os valores da ficha.
 
+- A animação representa qualquer tipo de dado com cubos e mostra até quatro por vez. O resultado lista todos os valores. A preferência de movimento reduzido do dispositivo desativa a animação.
+- Em **Rolar dados**, abra **Histórico de rolagens** para consultar os últimos 100 testes do personagem, do mais recente ao mais antigo. O navegador salva o sorteio mesmo se você fechar a janela durante a animação.
+- **Limpar histórico** pede confirmação e afeta apenas a ficha aberta. Os históricos ficam no navegador, fora do JSON das fichas. Excluir a ficha remove seu histórico. Importar uma lista substitui as fichas e pede confirmação antes de apagar os históricos existentes.
+
 ## Organização do projeto
 
 | Arquivo | Responsabilidade |
