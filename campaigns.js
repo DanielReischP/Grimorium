@@ -2,7 +2,7 @@ const workspace = document.getElementById('campaign-workspace');
 
 if (workspace) {
   const storageKey = 'grimorium_campaigns_v1';
-  const labels = { campanhas: 'Campanhas', sessoes: 'Sessões', notas: 'Notas', fichas: 'Minhas Fichas' };
+  const labels = { campanhas: 'Campanhas', sessoes: 'Sessões', notas: 'Notas', fichas: 'Minhas Fichas', sistemas: 'Sistemas' };
   const singular = { campanhas: 'Campanha', sessoes: 'Sessão', notas: 'Nota' };
   const dialog = document.getElementById('campaign-dialog');
   const form = dialog.querySelector('form');
@@ -144,13 +144,56 @@ if (workspace) {
     return actions;
   }
 
+  const systemsKey = 'grimorium_systems_v1';
+
+  function loadSystems() {
+    const total = document.getElementById('system-total');
+    try {
+      const saved = localStorage.getItem(systemsKey);
+      const library = saved === null ? { version: 1, sistemas: [] } : JSON.parse(saved);
+      if (library?.version !== 1 || !Array.isArray(library.sistemas) ||
+          !library.sistemas.every(item => typeof item?.id === 'string' && item.id &&
+            typeof item.nome === 'string' && item.nome.trim() &&
+            (item.descricao == null || typeof item.descricao === 'string'))) {
+        throw new Error('Biblioteca incompatível');
+      }
+      if (saved === null) localStorage.setItem(systemsKey, JSON.stringify(library));
+      total.textContent = library.sistemas.length;
+      return library.sistemas;
+    } catch {
+      total.textContent = '—';
+      return null;
+    }
+  }
+
+  function renderSystems() {
+    const systems = loadSystems();
+    if (!systems || !systems.length) {
+      const empty = element('div', 'gm-empty');
+      empty.append(element('p', '', systems
+        ? 'Nenhum sistema cadastrado. Você pode continuar usando fichas livres em suas campanhas.'
+        : 'Não foi possível abrir a biblioteca local. Verifique o armazenamento do navegador. Os dados existentes foram preservados.'));
+      workspace.append(empty);
+      return;
+    }
+    const grid = element('div', 'gm-grid');
+    for (const system of systems) {
+      const card = element('article', 'gm-card');
+      card.append(element('h2', '', system.nome));
+      if (system.descricao) card.append(element('p', 'gm-text', system.descricao));
+      grid.append(card);
+    }
+    workspace.append(grid);
+  }
+
   function render() {
     const type = activeView;
     const isCampaign = type === 'campanhas';
     const header = element('header', 'gm-intro');
     const intro = element('div');
-    const headings = { campanhas: 'Suas campanhas', sessoes: 'Diário de sessões', notas: 'Notas de campanha' };
+    const headings = { campanhas: 'Suas campanhas', sessoes: 'Diário de sessões', notas: 'Notas de campanha', sistemas: 'Biblioteca de sistemas' };
     const descriptions = {
+      sistemas: 'Os sistemas de RPG desta biblioteca ficam salvos apenas neste navegador.',
       campanhas: 'Reúna sessões, anotações e fichas de cada mesa.',
       sessoes: 'Registre o que aconteceu em cada encontro.',
       notas: 'Guarde pistas, ideias e lembretes da sua mesa.'
@@ -159,6 +202,7 @@ if (workspace) {
     header.append(intro);
 
     workspace.replaceChildren(header);
+    if (type === 'sistemas') return renderSystems();
     if (readError) {
       workspace.append(element('p', 'gm-empty', 'Os dados de campanha não puderam ser lidos neste navegador.'));
       return;
@@ -298,6 +342,12 @@ if (workspace) {
     if (editorTrigger?.isConnected) editorTrigger.focus();
   });
   window.addEventListener('hashchange', setRoute);
+  window.addEventListener('storage', event => {
+    if (event.key !== systemsKey && event.key !== null) return;
+    if (activeView === 'sistemas') render();
+    else loadSystems();
+  });
+  if (location.hash.split('/')[0] !== '#sistemas') loadSystems();
   updateTotals();
   setRoute();
 }
