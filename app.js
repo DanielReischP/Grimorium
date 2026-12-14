@@ -526,7 +526,7 @@ document.addEventListener('click', e=>{
 
 document.addEventListener('keydown',e=>{
   if(document.querySelector('.dice-dialog[open]')) return;
-  if(document.getElementById('campaign-dialog')?.open) return;
+  if(document.querySelector('#campaign-dialog[open], #modal-custom[open]')) return;
   if(e.key==='Escape'){ closeModalFicha(); closeDetail(); closeCtx(); }
   if(e.key==='n'&&!document.getElementById('content')?.hidden&&!e.target.matches('input,select,textarea')) openModalFicha();
 });
