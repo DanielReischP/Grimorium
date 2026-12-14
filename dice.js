@@ -228,6 +228,11 @@ function setupDiceHistory(dialog, sheet) {
         const time = document.createElement('small');
         time.textContent = new Date(record.date).toLocaleString('pt-BR');
         row.append(heading, time, record.expression + ' → [' + record.values.join(', ') + ']');
+        if (record.extras) {
+          const extras = document.createElement('small');
+          extras.textContent = record.extras;
+          row.append(extras);
+        }
         list.append(row);
       }
       clear.hidden = !records.length;
@@ -259,6 +264,74 @@ function setupDiceHistory(dialog, sheet) {
   };
 }
 
+function signedDiceValue(value) {
+  return (value < 0 ? '− ' : '+ ') + Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 12 });
+}
+
+function setupDiceExtras(form, sheet) {
+  const select = form.querySelector('.dice-select');
+  const selected = form.querySelector('.dice-selected');
+  const summary = form.querySelector('.dice-preview');
+  const choices = new Map();
+  const active = new Set();
+  for (const section of sheetSections(sheet)) {
+    const group = document.createElement('optgroup');
+    group.label = section.nome;
+    for (const field of section.campos) {
+      const raw = String(field.valor ?? '').trim();
+      if (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(raw)) continue;
+      const value = Number(raw.replace(',', '.'));
+      if (!Number.isFinite(value) || Math.abs(value) > Number.MAX_SAFE_INTEGER) continue;
+      const option = new Option(field.nome + ' (' + signedDiceValue(value) + ')', String(choices.size));
+      choices.set(option, { value, label: section.nome + ' · ' + field.nome });
+      group.append(option);
+    }
+    if (group.childElementCount) select.append(group);
+  }
+  if (!choices.size) {
+    select.disabled = true;
+    select.options[0].text = 'Nenhum campo numérico na ficha';
+  }
+
+  function read() {
+    const items = Array.from(active, option => choices.get(option));
+    const sum = Number(items.reduce((acc, item) => acc + item.value, 0).toFixed(12));
+    const text = items.map(item => signedDiceValue(item.value) + ' (' + item.label + ')').join(' ');
+    return { sum, text };
+  }
+
+  function preview() {
+    const dice = parseDice(form.elements.expression.value);
+    const { sum } = read();
+    summary.textContent = dice && active.size
+      ? 'Rolagem final: ' + dice.count + 'd' + dice.faces + ' ' + signedDiceValue(dice.bonus + sum)
+      : '';
+  }
+  form.elements.expression.addEventListener('input', preview);
+  select.onchange = () => {
+    const option = select.selectedOptions[0];
+    const item = choices.get(option);
+    if (!item || active.has(option)) return;
+    active.add(option);
+    select.selectedIndex = 0;
+    option.disabled = true;
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.textContent = item.label + ' ' + signedDiceValue(item.value) + '  ×';
+    chip.setAttribute('aria-label', 'Remover ' + item.label);
+    chip.onclick = () => {
+      option.disabled = false;
+      active.delete(option);
+      chip.remove();
+      preview();
+      select.focus();
+    };
+    selected.append(chip);
+    preview();
+  };
+  return read;
+}
+
 function openDice(sheet, expression = '1d20', fieldName = '') {
   const dialog = document.createElement('dialog');
   dialog.className = 'dice-dialog';
@@ -266,6 +339,13 @@ function openDice(sheet, expression = '1d20', fieldName = '') {
   dialog.innerHTML = `<h2 id="dice-title"></h2>
     <form><label>Expressão de dados<input class="form-input" name="expression" required autocomplete="off"></label>
     <p>Use de 1 a 100 dados com 2 a 1000 faces. Ex.: 2d6 + 3.</p>
+    <fieldset class="dice-extras">
+      <label>Somar à rolagem (opcional)
+        <select class="form-input dice-select"><option value="">Escolha um campo da ficha</option></select>
+      </label>
+      <div class="dice-selected"></div>
+      <div class="dice-preview" aria-live="polite"></div>
+    </fieldset>
     <div class="dice-actions"><button class="btn btn-gold" type="submit">Rolar</button>
     <button class="btn btn-ghost" type="button">Fechar</button></div></form>
     <div class="dice-tray" aria-hidden="true"></div>
@@ -281,6 +361,8 @@ function openDice(sheet, expression = '1d20', fieldName = '') {
   const output = dialog.querySelector('output');
   dialog.querySelector('h2').textContent = [sheet.nome, fieldName || 'Rolagem de dados'].join(' · ');
   input.value = expression;
+  const readExtras = setupDiceExtras(form, sheet);
+  const extras = form.querySelector('.dice-extras');
   const tray = dialog.querySelector('.dice-tray');
   const submit = form.querySelector('[type="submit"]');
   form.onsubmit = async event => {
@@ -293,26 +375,31 @@ function openDice(sheet, expression = '1d20', fieldName = '') {
       input.focus();
       return;
     }
-    const { values, total } = rollDice(dice);
+    const { sum, text } = readExtras();
+    if (Math.abs(dice.bonus) + Math.abs(sum) + dice.count * dice.faces > Number.MAX_SAFE_INTEGER) {
+      output.textContent = 'Os valores selecionados ultrapassam o limite da rolagem.';
+      return;
+    }
+    const { values, total: base } = rollDice(dice);
+    const total = Number((base + sum).toFixed(12));
     const refreshHistory = saveRoll({
       date: new Date().toISOString(), field: fieldName || 'Teste avulso',
-      expression: input.value.trim(), values, total
+      expression: input.value.trim(), values, total, extras: text
     });
     dialog.querySelector('.dice-clear').disabled = true;
-    submit.disabled = input.readOnly = true;
+    extras.disabled = submit.disabled = input.readOnly = true;
     output.textContent = 'Rolando…';
     await animateDice(tray, values, dice.faces);
     refreshHistory();
     dialog.querySelector('.dice-clear').disabled = false;
-    submit.disabled = input.readOnly = false;
+    extras.disabled = submit.disabled = input.readOnly = false;
     const modifier = dice.bonus ? (dice.bonus > 0 ? ' + ' : ' − ') + Math.abs(dice.bonus) : '';
-    output.textContent = 'Total ' + total + '   ·   [' + values.join(', ') + ']' + modifier;
+    output.textContent = 'Total ' + total + '   ·   [' + values.join(', ') + ']' + modifier + (text ? ' ' + text : '');
   };
   form.querySelector('[type="button"]').onclick = () => dialog.close();
   dialog.addEventListener('close', () => dialog.remove(), { once:true });
   document.body.append(dialog);
   dialog.showModal();
-  if (fieldName) form.requestSubmit();
 }
 
 document.addEventListener('click', event => {

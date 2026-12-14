@@ -781,3 +781,19 @@ body {
   .sheet-field-editor { grid-template-columns: minmax(0,1fr) auto; gap: 0 .4rem; border-top: 1px solid var(--border); }
   .sheet-field-editor label:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
 }
+
+/* Ajustes opcionais da rolagem */
+.dice-extras { padding: 0; border: 0; margin: 0 0 1rem; min-width: 0; }
+.dice-extras label { margin: 0; color: var(--parch3); }
+.dice-select { display: block; margin-top: .35rem; font-size: 1rem; color-scheme: dark; }
+.dice-select optgroup { background: var(--bg2); color: var(--gold3); }
+.dice-select option:disabled { color: var(--faded); }
+.dice-selected { display: flex; flex-wrap: wrap; gap: .4rem; }
+.dice-selected:not(:empty) { margin-top: .65rem; }
+.dice-selected button {
+  background: var(--bg); color: var(--parch); border: 1px solid var(--border);
+  border-radius: .35rem; padding: .35rem .6rem; overflow-wrap: anywhere;
+}
+.dice-selected button:hover { border-color: var(--gold2); }
+.dice-preview:not(:empty) { margin-top: .7rem; color: var(--gold3); font-weight: bold; }
+.dice-dialog output { overflow-wrap: anywhere; }

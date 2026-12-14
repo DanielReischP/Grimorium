@@ -11,7 +11,8 @@ Abra `index.html` em um navegador moderno. Na tela **Campanhas**, cadastre uma m
 - Comece com uma ficha em branco ou adicione os campos de fantasia clássica.
 - Crie seções como **Atributos**, **Inventário** ou **Rituais**. Cada campo tem nome e valor editáveis. Os modificadores são manuais.
 - Para um teste avulso, abra uma ficha e escolha **Rolar dados**. Digite a expressão e clique em **Rolar**.
-- Para associar uma rolagem a uma característica, escreva, por exemplo, `2d6 + 3` como valor de **Cura**. Ao visualizar a ficha, clique em **Rolar** ao lado de Cura. O resultado mostra cada dado e o total com o modificador.
+- Para associar uma rolagem a uma característica, escreva `2d6 + 3` como valor de **Cura**. Clique em **Rolar** ao lado de Cura para abrir a expressão e confirme em **Rolar** na janela.
+- Em **Somar à rolagem**, escolha um ou mais campos numéricos da ficha. Cada campo entra uma vez, com o sinal do valor cadastrado. Use o × para retirar uma seleção. Confira a soma antes de rolar, pois um bônus já incluído na expressão ou no valor de uma perícia também será contado se você o selecionar separadamente.
 - O rolador aceita `d20`, `3d6` e `1d8 - 2`, com até 100 dados de 2 a 1000 faces por rolagem. Uma rolagem não altera os valores da ficha.
 
 - O d2 gira como uma moeda. Os dados d4, d6, d8, d10, d12 e d20 têm modelos próprios. Outros dados usam o formato mais próximo, com preferência pelo maior em caso de empate. Acima de 20 faces, o d20 exibe o valor real do sorteio. Por exemplo, um d100 pode mostrar 87.
