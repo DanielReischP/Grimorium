@@ -156,6 +156,8 @@ if (workspace) {
           !library.sistemas.every(item => typeof item?.id === 'string' && item.id &&
             typeof item.nome === 'string' && item.nome.trim() &&
             (item.descricao == null || typeof item.descricao === 'string') &&
+            (item.formulas === undefined || (Array.isArray(item.formulas) && item.formulas.every(calc =>
+              typeof calc?.nome === 'string' && typeof calc.formula === 'string' && typeof calc.id === 'string'))) &&
             (item.recursos === undefined || (Array.isArray(item.recursos) &&
               item.recursos.every(validResource))) &&
             (item.pericias === undefined || (Array.isArray(item.pericias) &&
@@ -216,6 +218,14 @@ if (workspace) {
       const card = element('article', 'gm-card');
       card.append(element('h2', '', system.nome));
       if (system.descricao) card.append(element('p', 'gm-text', system.descricao));
+      const calculated = new Map();
+      try {
+        for (const section of computeRules(system)) {
+          for (const field of section.campos) calculated.set(field.key, field);
+        }
+      } catch (error) {
+        card.append(element('p', 'gm-text', error.message));
+      }
       if (system.atributos?.length) {
         const list = element('ul', 'gm-attributes');
         list.setAttribute('aria-label', 'Atributos e valores iniciais');
@@ -231,7 +241,8 @@ if (workspace) {
         for (const skill of system.pericias) {
           const attr = system.atributos?.find(value => value.id === skill.atributoId);
           const row = element('li');
-          row.append(element('strong', '', skill.nome), attr ? ' · ' + attr.sigla : '', ' — ', String(skill.valorInicial));
+          row.append(element('strong', '', skill.nome), attr ? ' · ' + attr.sigla : '', ' — ', calculated.get(skill.id)?.valor ?? String(skill.valorInicial));
+          if (skill.formula) row.append(' (' + skill.formula + ')');
           list.append(row);
         }
         card.append(element('h3', 'gm-skill-title', 'Perícias'), list);
@@ -240,9 +251,14 @@ if (workspace) {
         card.append(element('h3', 'gm-skill-title', 'Recursos'));
         for (const resource of system.recursos) {
           const meter = element('div', 'gm-meter');
-          renderMeter(meter, resource);
+          renderMeter(meter, { ...resource, maximo: calculated.get(resource.id)?.max ?? resource.maximo });
+          if (resource.formula) meter.append(element('small', '', 'Máximo = ' + resource.formula));
           card.append(meter);
         }
+      }
+      if (system.formulas?.length) {
+        card.append(element('h3', 'gm-skill-title', 'Fórmulas'));
+        for (const calc of system.formulas) card.append(element('p', 'gm-text', calc.nome + ' = ' + calc.formula));
       }
       const actions = element('div', 'gm-record-actions');
       actions.append(
@@ -320,7 +336,7 @@ if (workspace) {
       resource.nome.trim() && /^#[0-9a-f]{6}$/i.test(resource.cor) &&
       Number.isFinite(resource.maximo) && resource.maximo > 0 &&
       Number.isFinite(resource.valorInicial) && resource.valorInicial >= 0 &&
-      resource.valorInicial <= resource.maximo;
+      (!!resource.formula || resource.valorInicial <= resource.maximo);
   }
 
   function renderMeter(container, resource) {
@@ -336,7 +352,8 @@ if (workspace) {
   function resourceFromRow(row) {
     const [name, color, initial, max] = row.querySelectorAll('input');
     return { id: row.dataset.id, nome: name.value.trim(), cor: color.value,
-      valorInicial: initial.valueAsNumber, maximo: max.valueAsNumber };
+      valorInicial: initial.valueAsNumber, maximo: max.valueAsNumber,
+      formula: row.querySelector('.gm-expression input').value.trim() };
   }
 
   function addResource(resource) {
@@ -348,12 +365,14 @@ if (workspace) {
       color.value = resource.cor;
       initial.value = resource.valorInicial;
       max.value = resource.maximo;
+      row.querySelector('.gm-expression input').value = resource.formula || '';
     }
     function preview() {
       const meter = row.querySelector('.gm-meter');
       const current = resourceFromRow(row);
       if (!current.nome) current.nome = 'Prévia';
-      if (validResource(current)) renderMeter(meter, current);
+      if (current.formula) meter.textContent = 'Use “Testar fórmulas” para conferir o máximo calculado.';
+      else if (validResource(current)) renderMeter(meter, current);
       else meter.textContent = 'Use um máximo positivo e um valor inicial entre zero e o máximo.';
     }
     row.addEventListener('input', preview);
@@ -411,6 +430,7 @@ if (workspace) {
     row.dataset.id = skill?.id ?? crypto.randomUUID();
     name.value = skill?.nome ?? '';
     initial.value = skill?.valorInicial ?? 0;
+    row.querySelector('.gm-expression input').value = skill?.formula || '';
     row.querySelector('button').onclick = () => {
       row.remove();
       addSkillButton.focus();
@@ -438,6 +458,7 @@ if (workspace) {
       }
       names.add(key);
       skills.push({ id: row.dataset.id, nome, valorInicial: initial.valueAsNumber,
+        formula: row.querySelector('.gm-expression input').value.trim(),
         atributoId: row.querySelector('select').value || null });
     }
     return skills;
@@ -487,6 +508,65 @@ if (workspace) {
     return attributes;
   }
 
+  const formulaList = document.getElementById('formula-list');
+  const formulaPreview = document.getElementById('formula-preview');
+  function addFormula(calc) {
+    const row = document.getElementById('formula-template').content.firstElementChild.cloneNode(true);
+    const [name, expression] = row.querySelectorAll('input');
+    row.dataset.id = calc?.id ?? crypto.randomUUID();
+    name.value = calc?.nome ?? '';
+    expression.value = calc?.formula ?? '';
+    row.querySelector('button').onclick = () => {
+      row.remove();
+      formulaPreview.replaceChildren();
+    };
+    formulaList.append(row);
+    return name;
+  }
+  document.getElementById('add-formula').onclick = () => addFormula().focus();
+  form.addEventListener('input', () => formulaPreview.replaceChildren());
+
+  function readRules() {
+    saveError.textContent = '';
+    const atributos = readAttributes();
+    if (!atributos) return;
+    const pericias = readSkills();
+    if (!pericias) return;
+    const recursos = readResources();
+    if (!recursos) return;
+    const formulas = Array.from(formulaList.children, row => {
+      const [name, expr] = row.querySelectorAll('input');
+      return { id: row.dataset.id, nome: name.value.trim(), formula: expr.value.trim() };
+    });
+    const rules = { atributos, pericias, recursos, formulas };
+    try {
+      const used = new Set(['BASE','ATR', ...atributos.flatMap(a => [a.sigla,a.nome]), ...pericias.map(p => p.nome)].map(n => n.toUpperCase()));
+      for (const calc of formulas) {
+        if (!calc.nome || !calc.formula || used.has(calc.nome.toUpperCase())) throw Error('Informe uma fórmula e um nome exclusivo para cada cálculo.');
+        used.add(calc.nome.toUpperCase());
+      }
+      const sections = computeRules(rules);
+      for (const field of sections.flatMap(section => section.campos)) {
+        if (field.max && recursos.find(r => r.id === field.key).valorInicial > field.max) {
+          throw Error('O valor inicial de ' + field.nome + ' supera o máximo calculado.');
+        }
+      }
+      formulaPreview.replaceChildren();
+      for (const section of sections) {
+        for (const field of section.campos) {
+          if (field.formula) formulaPreview.append(element('p','gm-text',field.nome + ' = ' + (field.max ?? field.valor)));
+        }
+      }
+      if (!formulaPreview.childElementCount) formulaPreview.textContent = 'Nenhuma fórmula cadastrada.';
+      return rules;
+    } catch (error) {
+      saveError.textContent = error.message;
+    }
+  }
+  document.getElementById('test-formulas').onclick = () => {
+    if (form.reportValidity()) readRules();
+  };
+
   function openEditor(type, item, source) {
     activeEditor = { type, item, source };
     editorTrigger = document.activeElement;
@@ -494,6 +574,9 @@ if (workspace) {
     attributeList.replaceChildren();
     skillList.replaceChildren();
     resourceList.replaceChildren();
+    formulaList.replaceChildren();
+    formulaPreview.replaceChildren();
+    document.getElementById('system-formulas').hidden = type !== 'sistemas';
     document.getElementById('system-resources').hidden = type !== 'sistemas';
     document.getElementById('system-skills').hidden = type !== 'sistemas';
     document.getElementById('system-attributes').hidden = type !== 'sistemas';
@@ -501,6 +584,7 @@ if (workspace) {
       for (const attr of (item ?? source)?.atributos ?? []) addAttribute(attr);
       for (const skill of (item ?? source)?.pericias ?? []) addSkill(skill);
       for (const resource of (item ?? source)?.recursos ?? []) addResource(resource);
+      for (const calc of (item ?? source)?.formulas ?? []) addFormula(calc);
     }
     saveError.textContent = '';
     const isCampaign = type === 'campanhas';
@@ -595,13 +679,9 @@ if (workspace) {
     }
 
     if (type === 'sistemas') {
-      const atributos = readAttributes();
-      if (!atributos) return;
-      const pericias = readSkills();
-      if (!pericias) return;
-      const recursos = readResources();
-      if (!recursos) return;
-      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, atributos, pericias, recursos });
+      const rules = readRules();
+      if (!rules) return;
+      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, ...rules });
       if (error) {
         saveError.textContent = error;
         return;

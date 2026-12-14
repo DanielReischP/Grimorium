@@ -192,13 +192,14 @@
     </section>
     <section id="system-skills" hidden aria-labelledby="skills-title">
       <h3 id="skills-title">Perícias</h3>
-      <p>O vínculo com um atributo é opcional. O valor inicial é independente.</p>
+      <p>Sem fórmula, vale apenas a base. Use BASE + ATR para somar o atributo vinculado.</p>
       <div id="skill-list"></div>
       <template id="skill-template">
         <div class="gm-skill">
           <label>Perícia<input required maxlength="80" placeholder="Atletismo"></label>
           <label>Atributo<select></select></label>
           <label>Valor inicial<input type="number" required step="any" value="0"></label>
+          <label class="gm-expression">Fórmula opcional<input maxlength="240" placeholder="BASE + ATR"></label>
           <button type="button" class="gm-button">Remover perícia</button>
         </div>
       </template>
@@ -213,11 +214,28 @@
           <label>Cor<input type="color" value="#b8860b"></label>
           <label>Valor inicial<input type="number" required step="any" min="0" value="10"></label>
           <label>Máximo<input type="number" required step="any" min="0" value="10"></label>
+          <label class="gm-expression">Fórmula do máximo (opcional)<input maxlength="240" placeholder="10 + CON * 2"></label>
           <div class="gm-meter"></div>
           <button type="button" class="gm-button">Remover recurso</button>
         </div>
       </template>
       <button type="button" class="gm-button" id="add-resource">+ Adicionar recurso</button>
+    </section>
+    <section id="system-formulas" hidden>
+      <h3>Fórmulas</h3>
+      <p>Use siglas ou nomes entre colchetes, como FOR ou [Força de vontade]. BASE é o valor da perícia ou o máximo fixo do recurso. ATR é o atributo vinculado à perícia.</p>
+      <p>Operações disponíveis: + − × ÷, parênteses, piso(), teto(), arred() e abs().</p>
+      <div id="formula-list"></div>
+      <template id="formula-template">
+        <div class="gm-formula">
+          <label>Nome do cálculo<input required maxlength="80" placeholder="Defesa"></label>
+          <label>Fórmula<input required maxlength="240" placeholder="10 + piso((DES - 10) / 2)"></label>
+          <button type="button" class="gm-button">Remover fórmula</button>
+        </div>
+      </template>
+      <button type="button" class="gm-button" id="add-formula">+ Adicionar fórmula</button>
+      <button type="button" class="gm-button" id="test-formulas">Testar fórmulas</button>
+      <div id="formula-preview" aria-live="polite"></div>
     </section>
     <p id="campaign-save-error" role="alert"></p>
     <div class="gm-record-actions">
@@ -230,6 +248,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="rules.js"></script>
 <script src="dice.js"></script>
 <script src="appearance.js"></script>
 <script src="app.js"></script>

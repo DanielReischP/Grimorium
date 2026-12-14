@@ -207,3 +207,9 @@
 @media (max-width: 640px) {
   .app:has(#campaign-workspace) .sidebar #nav-custom { display: flex; justify-content: center; }
 }
+.gm-expression { grid-column: 1 / -1; }
+#system-formulas h3 { color: var(--gold3); font: 1.1rem var(--font-display); margin: 1rem 0 .5rem; }
+#system-formulas p { font-size: 1rem; color: var(--gm-muted); overflow-wrap: anywhere; }
+.gm-formula { border-top: 1px solid var(--border); padding-bottom: .8rem; }
+.gm-formula button, #system-formulas > button { margin-top: .6rem; }
+#formula-preview { margin-top: .7rem; }
