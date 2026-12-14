@@ -50,21 +50,6 @@
     <main class="content" id="campaign-workspace" aria-labelledby="page-title"></main>
     <div class="content" id="content" hidden>
 
-      <div class="section-label">✦ Personagens em Destaque</div>
-      <div id="carouselDestaque" class="carousel slide carousel-destaque mb-4" data-bs-ride="carousel">
-        <div class="carousel-indicators" id="carousel-indicators"></div>
-        <div class="carousel-inner" id="carousel-inner"></div>
-
-        <button class="carousel-control-prev" type="button" data-bs-target="#carouselDestaque" data-bs-slide="prev">
-          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">Anterior</span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#carouselDestaque" data-bs-slide="next">
-          <span class="carousel-control-next-icon" aria-hidden="true"></span>
-          <span class="visually-hidden">Próximo</span>
-        </button>
-      </div>
-
       <div class="quick-stats" id="quick-stats">
         <div class="qstat"><div class="qstat-icon">📜</div><div class="qstat-val" id="qs-fichas">0</div><div class="qstat-label">Fichas Ativas</div></div>
         <div class="qstat"><div class="qstat-icon">⚔</div><div class="qstat-val" id="qs-campanhas">0</div><div class="qstat-label">Campanhas</div></div>
@@ -147,7 +132,6 @@
       <label class="form-label" for="f-campanha">Campanha</label>
       <input class="form-input" id="f-campanha" list="campaign-options">
       <datalist id="campaign-options"></datalist>
-      <label><input id="f-destaque" type="checkbox"> Destacar esta ficha</label>
       <div id="sheet-sections"></div>
       <button type="button" id="classic-sheet" class="btn btn-ghost">Adicionar campos de fantasia clássica</button>
       <button type="button" id="add-sheet-section" class="btn btn-gold-outline">Adicionar seção</button>

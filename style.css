@@ -263,51 +263,6 @@ body {
 .qstat-val { font-family:var(--font-display); font-size:26px; font-weight:900; color:var(--gold2); line-height:1; }
 .qstat-label { font-size:9px; color:var(--faded); letter-spacing:2px; text-transform:uppercase; margin-top:4px; }
 
-/* ══ CAROUSEL DE DESTAQUES (Seção 1) ══ */
-.carousel-destaque {
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-}
-.carousel-slide-bg {
-  position: relative;
-  min-height: 220px;
-  display: flex;
-  align-items: center;
-  padding: 28px 60px;
-  background-size: cover;
-}
-.carousel-slide-bg::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: linear-gradient(120deg, rgba(10,8,4,.55), rgba(10,8,4,.92));
-  pointer-events: none; /* deixa o clique "atravessar" até o botão, sem ser capturado pelo overlay */
-  z-index: 0;
-}
-.carousel-slide-deco {
-  position: absolute; right: 24px; top: 50%; transform: translateY(-50%);
-  font-size: 110px; opacity: .12; z-index: 0;
-  pointer-events: none; /* ícone decorativo não deve interceptar cliques */
-}
-.carousel-slide-content { position: relative; z-index: 1; max-width: 480px; }
-.carousel-slide-name {
-  font-family: var(--font-display); color: var(--parch); font-size: 26px;
-  letter-spacing: 1px; margin: 8px 0 4px;
-}
-.carousel-slide-meta { color: var(--parch3); font-style: italic; font-size: 13px; margin-bottom: 10px; }
-
-/* Indicadores e setas do Bootstrap, recoloridos para o tema dourado */
-.carousel-destaque .carousel-indicators [data-bs-target] {
-  background-color: var(--gold2);
-  width: 8px; height: 8px; border-radius: 50%;
-  opacity: .5;
-}
-.carousel-destaque .carousel-indicators .active { opacity: 1; }
-.carousel-destaque .carousel-control-prev-icon,
-.carousel-destaque .carousel-control-next-icon {
-  filter: drop-shadow(0 0 2px #000);
-}
-
 /* CARDS GRID — agora controlado pelas classes Bootstrap row/col no HTML */
 
 /* ══ SEÇÃO 3: SOBRE O CRIADOR ══ */
@@ -718,18 +673,6 @@ body {
 /* LEGEND */
 .legend { display:flex; gap:12px; align-items:center; font-size:10px; color:var(--faded); }
 .legend-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
-/* Reduz a área invisível das setas para não cobrir os botões internos */
-.carousel-control-prev,
-.carousel-control-next {
-    width: 60px !important; /* Limita a largura do clique apenas à região da seta */
-}
-
-/* Adiciona um recuo seguro nas laterais do conteúdo para evitar sobreposição */
-.carousel-slide-content {
-    padding: 0 70px !important;
-    z-index: 2; /* Garante que o conteúdo fique visível e clicável */
-}
-
 .sheet-section-editor { border:1px solid var(--border); padding:1rem; margin:1rem 0; border-radius:6px; }
 .sheet-field-editor { padding:.7rem 0; border-top:1px solid var(--border); margin:.7rem 0; }
 #modal-ficha label { display:block; margin:.55rem 0 .2rem; }

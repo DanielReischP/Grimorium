@@ -24,7 +24,7 @@ Abra `index.html` em um navegador moderno. Na tela **Campanhas**, cadastre uma m
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `index.html` e `detalhe.html` | Painel principal, formulários e visualização completa do personagem |
-| `app.js` | Criação, edição, busca, destaque, importação e exportação das fichas |
+| `app.js` | Criação, edição, busca, importação e exportação das fichas |
 | `campaigns.js` | Campanhas, sessões e notas vinculadas à mesa |
 | `dice.js` | Interpretação das expressões, sorteio dos dados e apresentação dos resultados |
 | `style.css` e `campaigns.css` | Tema visual e estilos responsivos |

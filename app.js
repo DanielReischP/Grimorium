@@ -32,11 +32,11 @@ const SKILLS_BY_CLASS = {
 
 // Default characters
 let fichas = JSON.parse(localStorage.getItem('grimoire_fichas') || 'null') || [
-  { id:1, nome:'Aldric Ironveil',   raca:'Humano',   classe:'Guerreiro', alinhamento:'Leal e Bom',     nivel:8, hp:82, hpmax:100, ca:18, campanha:'A Queda de Dawnfall', for:18,des:14,con:16,int:10,sab:12,car:13, criado:'há 2 dias', destaque:true  },
-  { id:2, nome:'Seraphine do Caos', raca:'Elfa',     classe:'Mago',      alinhamento:'Caótica Neutra',  nivel:6, hp:27, hpmax:60,  ca:13, campanha:'Segredos de Valdris',  for:8, des:16,con:12,int:20,sab:14,car:13, criado:'há 5 dias', destaque:true  },
-  { id:3, nome:'Vex das Sombras',   raca:'Meio-Elfo',classe:'Ladino',    alinhamento:'Neutro',          nivel:5, hp:9,  hpmax:50,  ca:16, campanha:'A Queda de Dawnfall',  for:10,des:20,con:12,int:14,sab:11,car:16, criado:'há 5 dias', destaque:false },
-  { id:4, nome:'Brother Matthias',  raca:'Anão',     classe:'Clérigo',   alinhamento:'Leal e Bom',     nivel:7, hp:74, hpmax:74,  ca:17, campanha:'A Cripta Esquecida',    for:14,des:10,con:16,int:12,sab:18,car:12, criado:'há 1 sem.', destaque:true  },
-  { id:5, nome:'Lyra Silverstring', raca:'Halfling', classe:'Bardo',     alinhamento:'Caótico e Bom',   nivel:4, hp:22, hpmax:38,  ca:14, campanha:'Segredos de Valdris',  for:8, des:16,con:12,int:14,sab:12,car:20, criado:'há 1 sem.', destaque:false },
+  { id:1, nome:'Aldric Ironveil',   raca:'Humano',   classe:'Guerreiro', alinhamento:'Leal e Bom',     nivel:8, hp:82, hpmax:100, ca:18, campanha:'A Queda de Dawnfall', for:18,des:14,con:16,int:10,sab:12,car:13, criado:'há 2 dias' },
+  { id:2, nome:'Seraphine do Caos', raca:'Elfa',     classe:'Mago',      alinhamento:'Caótica Neutra',  nivel:6, hp:27, hpmax:60,  ca:13, campanha:'Segredos de Valdris',  for:8, des:16,con:12,int:20,sab:14,car:13, criado:'há 5 dias' },
+  { id:3, nome:'Vex das Sombras',   raca:'Meio-Elfo',classe:'Ladino',    alinhamento:'Neutro',          nivel:5, hp:9,  hpmax:50,  ca:16, campanha:'A Queda de Dawnfall',  for:10,des:20,con:12,int:14,sab:11,car:16, criado:'há 5 dias' },
+  { id:4, nome:'Brother Matthias',  raca:'Anão',     classe:'Clérigo',   alinhamento:'Leal e Bom',     nivel:7, hp:74, hpmax:74,  ca:17, campanha:'A Cripta Esquecida',    for:14,des:10,con:16,int:12,sab:18,car:12, criado:'há 1 sem.' },
+  { id:5, nome:'Lyra Silverstring', raca:'Halfling', classe:'Bardo',     alinhamento:'Caótico e Bom',   nivel:4, hp:22, hpmax:38,  ca:14, campanha:'Segredos de Valdris',  for:8, des:16,con:12,int:14,sab:12,car:20, criado:'há 1 sem.' },
 ];
 let nextId = fichas.length ? Math.max(...fichas.map(f=>f.id))+1 : 1;
 let selectedId = null;
@@ -75,56 +75,6 @@ function showToast(msg){
 function on(id, callback){
   const el=document.getElementById(id);
   if(el) callback(el);
-}
-
-// ════════════════════════════════
-//  RENDER CAROUSEL — Seção 1: Destaques
-// ════════════════════════════════
-function renderCarousel(){
-  const inner = document.getElementById('carousel-inner');
-  const indicators = document.getElementById('carousel-indicators');
-  const wrapper = document.getElementById('carouselDestaque');
-  if(!inner || !indicators) return;
-
-  inner.innerHTML = '';
-  indicators.innerHTML = '';
-
-  const destaques = fichas.filter(f => f.destaque === true);
-
-  if(!destaques.length){
-    wrapper.style.display = 'none';
-    return;
-  }
-  wrapper.style.display = '';
-
-  destaques.forEach((f, index) => {
-    const meta = (Object.hasOwn(CLASS_META,f.classe) && CLASS_META[f.classe]) || { color:'#1a1208', deco:'⚔' };
-    const pct  = hpPct(f.hp, f.hpmax);
-
-    const dot = document.createElement('button');
-    dot.type = 'button';
-    dot.setAttribute('data-bs-target', '#carouselDestaque');
-    dot.setAttribute('data-bs-slide-to', index);
-    if(index === 0) dot.classList.add('active');
-    indicators.appendChild(dot);
-
-    const slide = document.createElement('div');
-    slide.className = 'carousel-item' + (index === 0 ? ' active' : '');
-    // O botão Ver Ficha agora chama openDetail(f.id) para abrir o painel
-    slide.innerHTML = `
-      <div class="carousel-slide-bg" style="background:${meta.color}">
-        <div class="carousel-slide-deco">${meta.deco}</div>
-        <div class="carousel-slide-content">
-          <span class="card-class-badge">${escapeHtml([f.classe,f.nivel].filter(Boolean).join(' · '))}</span>
-          <h2 class="carousel-slide-name">${escapeHtml(f.nome)}</h2>
-          <p class="carousel-slide-meta">${escapeHtml([f.raca,f.alinhamento].filter(Boolean).join(' • '))}</p>
-          <div ${Number(f.hpmax)>0 && String(f.hp).trim() && Number.isFinite(Number(f.hp)) ? '' : 'hidden'} class="hp-bar" style="max-width:240px"><div class="hp-fill" style="width:${pct}%;background:${hpColor(f.hp,f.hpmax)}"></div></div>
-          <button type="button" class="btn btn-gold mt-2">📜 Ver Ficha</button>
-        </div>
-      </div>`;
-    slide.querySelector('button').addEventListener('click', () => openDetail(f.id));
-    inner.appendChild(slide);
-  });
 }
 
 // ════════════════════════════════
@@ -360,7 +310,6 @@ function openModalFicha(id=null) {
   document.getElementById('modal-ficha-title').textContent = f ? 'Editar ficha' : 'Nova ficha';
   document.getElementById('f-nome').value = f?.nome ?? '';
   document.getElementById('f-campanha').value = f?.campanha ?? '';
-  document.getElementById('f-destaque').checked = !!f?.destaque;
   document.getElementById('sheet-sections').replaceChildren();
   document.getElementById('classic-sheet').hidden = !!f;
   const sections = f ? sheetSections(f) : [];
@@ -390,8 +339,7 @@ function saveModalFicha() {
   const old = fichas.find(sheet => sheet.id === editingId);
   const record = { ...old, id: old?.id ?? nextId, criado: old?.criado ?? 'agora', secoes,
     nome: document.getElementById('f-nome').value,
-    campanha: document.getElementById('f-campanha').value.trim(),
-    destaque: document.getElementById('f-destaque').checked };
+    campanha: document.getElementById('f-campanha').value.trim() };
   const fields = secoes.flatMap(section => section.campos);
   for (const key of ['classe','raca','alinhamento','nivel','hp','hpmax','ca',...Object.keys(ATTR_FULL)]) {
     record[key] = fields.find(field => field.key === key)?.valor ?? '';
@@ -402,7 +350,6 @@ function saveModalFicha() {
   fichas = updated;
   if (!old) nextId++;
   closeModalFicha();
-  renderCarousel();
   renderCards();
   showToast('Ficha salva.');
 }
@@ -486,7 +433,7 @@ function importFile(){
           fichas=data; nextId=Math.max(...fichas.map(f=>f.id),0)+1;
           save();
           histories.forEach(key => localStorage.removeItem(key));
-          renderCarousel(); renderCards(); showToast('📤 Importado com sucesso!');
+          renderCards(); showToast('📤 Importado com sucesso!');
         }
       }catch{ showToast('⚠ Arquivo inválido!'); }
     };
@@ -593,7 +540,7 @@ on('ctx-delete', btn=>{
       if(selectedId===ctxTargetId) closeDetail();
       save();
       localStorage.removeItem(diceHistoryKey(ctxTargetId));
-      renderCarousel(); renderCards(); showToast('🗑 Ficha excluída.');
+      renderCards(); showToast('🗑 Ficha excluída.');
     }
     closeCtx();
   };
@@ -623,7 +570,6 @@ document.addEventListener('keydown',e=>{
 if(document.getElementById('detalhe-container')){
   renderDetalhePagina();
 } else if(document.getElementById('cards-grid')){
-  renderCarousel();
   renderCards();
   const edit = new URLSearchParams(location.search).get('editar');
   if (edit && fichas.some(f => f.id === Number(edit))) openModalFicha(Number(edit));
