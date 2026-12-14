@@ -124,22 +124,24 @@
     <div class="modal-header">
       <span style="font-size:18px">📜</span>
       <div class="modal-title" id="modal-ficha-title">Nova Ficha</div>
-      <div class="modal-close" id="modal-ficha-close">✕</div>
+      <button type="button" class="modal-close" aria-label="Fechar" id="modal-ficha-close">✕</button>
     </div>
     <div class="modal-body">
+      <div class="sheet-identity"><div>
       <label class="form-label" for="f-nome">Nome do personagem</label>
-      <input class="form-input" id="f-nome" required>
+      <input class="form-input" id="f-nome" required></div><div>
       <label class="form-label" for="f-campanha">Campanha</label>
-      <input class="form-input" id="f-campanha" list="campaign-options">
+      <input class="form-input" id="f-campanha" list="campaign-options" placeholder="Opcional"></div></div>
       <datalist id="campaign-options"></datalist>
+      <h3 class="editor-heading">Seções da ficha</h3>
       <div id="sheet-sections"></div>
       <button type="button" id="classic-sheet" class="btn btn-ghost">Adicionar campos de fantasia clássica</button>
-      <button type="button" id="add-sheet-section" class="btn btn-gold-outline">Adicionar seção</button>
+      <button type="button" id="add-sheet-section" class="btn btn-gold-outline">+ Adicionar seção</button>
+    </div>
       <div class="form-footer">
         <button class="btn btn-ghost" id="modal-ficha-cancel">Cancelar</button>
         <button class="btn btn-primary" id="modal-ficha-save">✦ Salvar Ficha</button>
       </div>
-    </div>
   </div>
 </div>
 

@@ -222,9 +222,6 @@ function renderDetalhePagina(){
   }
 
   const meta = (Object.hasOwn(CLASS_META,f.classe) && CLASS_META[f.classe]) ||{color:'#1a1208',deco:'⚔'};
-  const pct=hpPct(f.hp,f.hpmax);
-  const col=hpColor(f.hp,f.hpmax);
-
   const crumb=document.getElementById('crumb-nome');
   if(crumb) crumb.textContent=f.nome;
   document.title=`${f.nome} | Grimorium`;
@@ -233,13 +230,17 @@ function renderDetalhePagina(){
     <div class="detalhe-pagina-header" style="background:${meta.color}">
       <div class="detalhe-pagina-deco">${meta.deco}</div>
       <div class="detalhe-pagina-avatar">${meta.deco}</div>
-      <h1 class="detalhe-pagina-nome">${escapeHtml(f.nome)}</h1>
-      <div class="detalhe-pagina-meta">${escapeHtml([f.classe,f.nivel].filter(Boolean).join(' · '))} ${escapeHtml([f.raca,f.alinhamento].filter(Boolean).join(' • '))}</div>
+      <div class="sheet-heading">
+        <div class="sheet-campaign">${escapeHtml(f.campanha || 'Sem campanha')}</div>
+        <h1 class="detalhe-pagina-nome">${escapeHtml(f.nome)}</h1>
+        <div class="detalhe-pagina-meta">${escapeHtml([f.classe, f.nivel ? 'Nível ' + f.nivel : '', f.raca, f.alinhamento].filter(Boolean).join(' · '))}</div>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-gold" data-roll-sheet="${escapeHtml(f.id)}">⚄ Rolar dados</button>
+        <a class="btn btn-primary" href="index.html?editar=${encodeURIComponent(f.id)}#fichas">✎ Editar ficha</a>
+      </div>
     </div>
-
-    <button type="button" class="btn btn-gold" data-roll-sheet="${escapeHtml(f.id)}">🎲 Rolar dados</button>
-    <div class="sheet-full-sections">${renderSheetSections(f)}</div>
-    <a class="btn btn-gold" href="index.html?editar=${encodeURIComponent(f.id)}#fichas">Editar ficha</a>`;
+    <div class="sheet-full-sections">${renderSheetSections(f, true) || '<p>Edite a ficha para adicionar seções e características.</p>'}</div>`;
 }
 
 // ════════════════════════════════
@@ -264,15 +265,15 @@ function sheetSections(f) {
   ];
 }
 
-function renderSheetSections(f) {
-  const sections = sheetSections(f).map(section => `<section class="attr-block">
+function renderSheetSections(f, full = false) {
+  const sections = sheetSections(f).map(section => `<section class="attr-block${full && section.campos.some(field => String(field.valor).length > 80) ? ' sheet-wide' : ''}">
     <h3 class="attr-block-title">${escapeHtml(section.nome)}</h3>
     <dl class="sheet-fields">${section.campos.map(field => {
       const roll = parseDice(field.valor) ? ` <button type="button" class="dice-field" data-roll-sheet="${escapeHtml(f.id)}" data-expression="${escapeHtml(field.valor)}" data-field="${escapeHtml(field.nome)}">Rolar</button>` : '';
       return `<div><dt>${escapeHtml(field.nome)}</dt><dd>${escapeHtml(field.valor)}${roll}</dd></div>`;
     }).join('')}</dl>
   </section>`);
-  if (f.campanha) sections.push(`<section class="attr-block"><h3 class="attr-block-title">Campanha</h3>${escapeHtml(f.campanha)}</section>`);
+  if (!full && f.campanha) sections.push(`<section class="attr-block"><h3 class="attr-block-title">Campanha</h3>${escapeHtml(f.campanha)}</section>`);
   return sections.join('');
 }
 
@@ -280,7 +281,7 @@ function addSheetField(container, field = {}) {
   const row = document.createElement('div');
   row.className = 'sheet-field-editor';
   row.dataset.key = field.key || '';
-  row.innerHTML = '<label>Característica<input class="form-input" placeholder="Ex.: Sanidade" required></label><label>Valor ou descrição<textarea class="form-input" rows="2"></textarea></label><button type="button" class="btn btn-ghost">Remover campo</button>';
+  row.innerHTML = '<label>Característica<input class="form-input" placeholder="Ex.: Sanidade" required></label><label>Valor ou descrição<textarea class="form-input" rows="1" placeholder="Texto, número ou 2d6 + 3"></textarea></label><button type="button" class="btn btn-ghost" aria-label="Remover campo" title="Remover campo">✕</button>';
   row.querySelector('input').value = field.nome ?? '';
   row.querySelector('textarea').value = field.valor ?? '';
   row.querySelector('button').onclick = () => row.remove();
@@ -289,15 +290,24 @@ function addSheetField(container, field = {}) {
 }
 
 function addSheetSection(section = { nome:'', campos:[] }) {
-  const block = document.createElement('fieldset');
+  const block = document.createElement('details');
   block.className = 'sheet-section-editor';
-  block.innerHTML = '<label>Nome da seção<input class="form-input" placeholder="Ex.: Habilidades" required></label><div class="sheet-edit-fields"></div><button type="button" class="btn btn-gold-outline">Adicionar campo</button> <button type="button" class="btn btn-ghost">Remover seção</button>';
-  block.querySelector('input').value = section.nome;
+  block.open = !section.nome || !document.querySelector('#sheet-sections details');
+  block.innerHTML = '<summary><span></span></summary><label>Nome da seção<input class="form-input" placeholder="Ex.: Habilidades" required></label><div class="sheet-edit-fields"></div><button type="button" class="btn btn-gold-outline">Adicionar campo</button> <button type="button" class="btn btn-ghost">Remover seção</button>';
+  const title = block.querySelector('input');
+  const updateTitle = () => {
+    block.querySelector('summary span').textContent = title.value.trim() || 'Nova seção';
+  };
+  title.value = section.nome;
+  title.addEventListener('input', updateTitle);
+  updateTitle();
   const container = block.querySelector('.sheet-edit-fields');
   section.campos.forEach(field => addSheetField(container, field));
   const [add, remove] = block.querySelectorAll(':scope > button');
   add.onclick = () => addSheetField(container).querySelector('input').focus();
-  remove.onclick = () => block.remove();
+  remove.onclick = () => {
+    if (!container.childElementCount || confirm('Remover a seção e todos os seus campos?')) block.remove();
+  };
   document.getElementById('sheet-sections').append(block);
   return block;
 }
@@ -315,7 +325,7 @@ function openModalFicha(id=null) {
   const sections = f ? sheetSections(f) : [];
   sections.forEach(addSheetSection);
   modal.classList.add('open');
-  modal.querySelector('.grimorium-modal').scrollTop = 0;
+  modal.querySelector('.modal-body').scrollTop = 0;
   document.getElementById('f-nome').focus();
 }
 
@@ -328,7 +338,12 @@ function saveModalFicha() {
   const modal = document.getElementById('modal-ficha');
   for (const input of modal.querySelectorAll('input[required]')) {
     input.value = input.value.trim();
-    if (!input.reportValidity()) return;
+    if (!input.validity.valid) {
+      const section = input.closest('details');
+      if (section) section.open = true;
+      input.reportValidity();
+      return;
+    }
   }
   const secoes = Array.from(modal.querySelectorAll('.sheet-section-editor'), block => ({
     nome: block.querySelector('input').value,
