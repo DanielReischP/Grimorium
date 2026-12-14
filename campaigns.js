@@ -3,7 +3,7 @@ const workspace = document.getElementById('campaign-workspace');
 if (workspace) {
   const storageKey = 'grimorium_campaigns_v1';
   const labels = { campanhas: 'Campanhas', sessoes: 'Sessões', notas: 'Notas', fichas: 'Minhas Fichas', sistemas: 'Sistemas' };
-  const singular = { campanhas: 'Campanha', sessoes: 'Sessão', notas: 'Nota' };
+  const singular = { campanhas: 'Campanha', sessoes: 'Sessão', notas: 'Nota', sistemas: 'Sistema' };
   const dialog = document.getElementById('campaign-dialog');
   const form = dialog.querySelector('form');
   const saveError = document.getElementById('campaign-save-error');
@@ -152,6 +152,7 @@ if (workspace) {
       const saved = localStorage.getItem(systemsKey);
       const library = saved === null ? { version: 1, sistemas: [] } : JSON.parse(saved);
       if (library?.version !== 1 || !Array.isArray(library.sistemas) ||
+          new Set(library.sistemas.map(item => item?.id)).size !== library.sistemas.length ||
           !library.sistemas.every(item => typeof item?.id === 'string' && item.id &&
             typeof item.nome === 'string' && item.nome.trim() &&
             (item.descricao == null || typeof item.descricao === 'string'))) {
@@ -166,8 +167,32 @@ if (workspace) {
     }
   }
 
+  function saveSystem(original, record) {
+    const systems = loadSystems();
+    if (!systems) return 'Não foi possível ler a biblioteca local.';
+    if (original && !systems.some(value => value.id === original.id &&
+        JSON.stringify(value) === JSON.stringify(original))) {
+      return 'O sistema mudou em outra aba. Feche o formulário e confira a versão atual.';
+    }
+    if (record && systems.some(value => value.id !== record.id &&
+        value.nome.toLocaleLowerCase('pt-BR') === record.nome.toLocaleLowerCase('pt-BR'))) {
+      return 'Já existe um sistema com esse nome.';
+    }
+    const next = systems.filter(value => value.id !== original?.id);
+    if (record) next.unshift(record);
+    try {
+      localStorage.setItem(systemsKey, JSON.stringify({ version: 1, sistemas: next }));
+    } catch {
+      return 'Não foi possível salvar. Verifique o armazenamento do navegador.';
+    }
+    return '';
+  }
+
   function renderSystems() {
     const systems = loadSystems();
+    if (systems) {
+      workspace.querySelector('header').append(button('✦ Novo sistema', () => openEditor('sistemas'), true));
+    }
     if (!systems || !systems.length) {
       const empty = element('div', 'gm-empty');
       empty.append(element('p', '', systems
@@ -181,6 +206,13 @@ if (workspace) {
       const card = element('article', 'gm-card');
       card.append(element('h2', '', system.nome));
       if (system.descricao) card.append(element('p', 'gm-text', system.descricao));
+      const actions = element('div', 'gm-record-actions');
+      actions.append(
+        button('Editar', () => openEditor('sistemas', system)),
+        button('Duplicar', () => openEditor('sistemas', null, system)),
+        button('Excluir', () => deleteRecord('sistemas', system))
+      );
+      card.append(actions);
       grid.append(card);
     }
     workspace.append(grid);
@@ -242,17 +274,17 @@ if (workspace) {
     workspace.append(grid);
   }
 
-  function openEditor(type, item) {
-    activeEditor = { type, item };
+  function openEditor(type, item, source) {
+    activeEditor = { type, item, source };
     editorTrigger = document.activeElement;
     form.reset();
     saveError.textContent = '';
     const isCampaign = type === 'campanhas';
     const name = form.elements.nome;
     name.setCustomValidity('');
-    name.value = item?.nome ?? '';
-    name.labels[0].querySelector('span').textContent = isCampaign ? 'Nome da campanha' : 'Título';
-    form.elements.descricao.value = item?.descricao ?? '';
+    name.value = source ? ('Cópia de ' + source.nome).slice(0, name.maxLength) : item?.nome ?? '';
+    name.labels[0].querySelector('span').textContent = isCampaign ? 'Nome da campanha' : type === 'sistemas' ? 'Nome do sistema' : 'Título';
+    form.elements.descricao.value = (source ?? item)?.descricao ?? '';
     form.elements.sistema.value = item?.sistema ?? '';
     form.elements.status.value = item?.status ?? 'Planejada';
     form.elements.data.value = item?.data ?? '';
@@ -264,7 +296,11 @@ if (workspace) {
       field.querySelector('input, select').disabled = field.hidden;
     }
 
-    document.getElementById('campaign-dialog-title').textContent = item ? 'Editar ' + singular[type].toLowerCase() : (type === 'sessoes' ? 'Registrar sessão' : 'Nova ' + singular[type].toLowerCase());
+    document.getElementById('campaign-dialog-title').textContent =
+      source ? 'Duplicar sistema' :
+      item ? 'Editar ' + singular[type].toLowerCase() :
+      type === 'sistemas' ? 'Novo sistema' :
+      type === 'sessoes' ? 'Registrar sessão' : 'Nova ' + singular[type].toLowerCase();
     dialog.showModal();
     name.focus();
   }
@@ -286,6 +322,14 @@ if (workspace) {
       : 'Excluir “' + item.nome + '”?';
     if (!confirm(prompt)) return;
 
+    if (type === 'sistemas') {
+      const error = saveSystem(item, null);
+      if (error) return showToast(error);
+      render();
+      workspace.querySelector('header button')?.focus();
+      showToast('Sistema excluído.');
+      return;
+    }
     const next = { ...data, [type]: data[type].filter(record => record.id !== item.id) };
     if (type === 'campanhas') {
       next.sessoes = data.sessoes.filter(record => record.campanhaId !== item.id);
@@ -326,10 +370,18 @@ if (workspace) {
       }
     }
 
-    const records = item ? data[type].map(value => value.id === item.id ? record : value) : [record, ...data[type]];
-    if (!commit({ ...data, [type]: records })) {
-      saveError.textContent = 'Não foi possível salvar. Verifique o armazenamento do navegador.';
-      return;
+    if (type === 'sistemas') {
+      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record });
+      if (error) {
+        saveError.textContent = error;
+        return;
+      }
+    } else {
+      const records = item ? data[type].map(value => value.id === item.id ? record : value) : [record, ...data[type]];
+      if (!commit({ ...data, [type]: records })) {
+        saveError.textContent = 'Não foi possível salvar. Verifique o armazenamento do navegador.';
+        return;
+      }
     }
     dialog.close();
     render();
