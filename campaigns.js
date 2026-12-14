@@ -156,6 +156,10 @@ if (workspace) {
           !library.sistemas.every(item => typeof item?.id === 'string' && item.id &&
             typeof item.nome === 'string' && item.nome.trim() &&
             (item.descricao == null || typeof item.descricao === 'string') &&
+            (item.pericias === undefined || (Array.isArray(item.pericias) &&
+              item.pericias.every(skill => typeof skill?.id === 'string' &&
+                typeof skill.nome === 'string' && Number.isFinite(skill.valorInicial) &&
+                (skill.atributoId === null || typeof skill.atributoId === 'string')))) &&
             (item.atributos === undefined || (Array.isArray(item.atributos) &&
               item.atributos.every(attr => typeof attr?.id === 'string' &&
                 typeof attr.nome === 'string' && typeof attr.sigla === 'string' &&
@@ -219,6 +223,16 @@ if (workspace) {
           list.append(row);
         }
         card.append(list);
+      }
+      if (system.pericias?.length) {
+        const list = element('ul', 'gm-attributes');
+        for (const skill of system.pericias) {
+          const attr = system.atributos?.find(value => value.id === skill.atributoId);
+          const row = element('li');
+          row.append(element('strong', '', skill.nome), attr ? ' · ' + attr.sigla : '', ' — ', String(skill.valorInicial));
+          list.append(row);
+        }
+        card.append(element('h3', 'gm-skill-title', 'Perícias'), list);
       }
       const actions = element('div', 'gm-record-actions');
       actions.append(
@@ -290,6 +304,58 @@ if (workspace) {
 
   const attributeList = document.getElementById('attribute-list');
   const addAttributeButton = document.getElementById('add-attribute');
+  const skillList = document.getElementById('skill-list');
+  const addSkillButton = document.getElementById('add-skill');
+
+  function refreshSkillOptions() {
+    const options = Array.from(attributeList.children, row => {
+      const [name, code] = row.querySelectorAll('input');
+      return { id: row.dataset.id, label: name.value.trim() || code.value.trim() || 'Novo atributo' };
+    });
+    for (const select of skillList.querySelectorAll('select')) {
+      const selected = select.value;
+      select.replaceChildren(new Option('Nenhum', ''), ...options.map(opt => new Option(opt.label, opt.id)));
+      if (options.some(opt => opt.id === selected)) select.value = selected;
+    }
+  }
+
+  function addSkill(skill) {
+    const row = document.getElementById('skill-template').content.firstElementChild.cloneNode(true);
+    const [name, initial] = row.querySelectorAll('input');
+    row.dataset.id = skill?.id ?? crypto.randomUUID();
+    name.value = skill?.nome ?? '';
+    initial.value = skill?.valorInicial ?? 0;
+    row.querySelector('button').onclick = () => {
+      row.remove();
+      addSkillButton.focus();
+    };
+    skillList.append(row);
+    refreshSkillOptions();
+    row.querySelector('select').value = skill?.atributoId ?? '';
+    return name;
+  }
+
+  addSkillButton.onclick = () => addSkill().focus();
+  attributeList.addEventListener('change', refreshSkillOptions);
+
+  function readSkills() {
+    const names = new Set();
+    const skills = [];
+    for (const row of skillList.children) {
+      const [name, initial] = row.querySelectorAll('input');
+      const nome = name.value.trim();
+      const key = nome.toLocaleLowerCase('pt-BR');
+      if (!nome || names.has(key)) {
+        saveError.textContent = 'Cada perícia precisa de um nome exclusivo neste sistema.';
+        name.focus();
+        return null;
+      }
+      names.add(key);
+      skills.push({ id: row.dataset.id, nome, valorInicial: initial.valueAsNumber,
+        atributoId: row.querySelector('select').value || null });
+    }
+    return skills;
+  }
 
   function addAttribute(attr) {
     const row = document.getElementById('attribute-template').content.firstElementChild.cloneNode(true);
@@ -299,14 +365,20 @@ if (workspace) {
     code.value = attr?.sigla ?? '';
     initial.value = attr?.valorInicial ?? 0;
     row.querySelector('button').addEventListener('click', () => {
+      const linked = Array.from(skillList.querySelectorAll('select')).some(select => select.value === row.dataset.id);
+      if (linked && !confirm('Remover o atributo? As perícias serão mantidas sem esse vínculo.')) return;
       row.remove();
+      refreshSkillOptions();
       addAttributeButton.focus();
     });
     attributeList.append(row);
     return name;
   }
 
-  addAttributeButton.addEventListener('click', () => addAttribute().focus());
+  addAttributeButton.addEventListener('click', () => {
+    addAttribute().focus();
+    refreshSkillOptions();
+  });
 
   function readAttributes() {
     const names = new Set();
@@ -334,9 +406,12 @@ if (workspace) {
     editorTrigger = document.activeElement;
     form.reset();
     attributeList.replaceChildren();
+    skillList.replaceChildren();
+    document.getElementById('system-skills').hidden = type !== 'sistemas';
     document.getElementById('system-attributes').hidden = type !== 'sistemas';
     if (type === 'sistemas') {
       for (const attr of (item ?? source)?.atributos ?? []) addAttribute(attr);
+      for (const skill of (item ?? source)?.pericias ?? []) addSkill(skill);
     }
     saveError.textContent = '';
     const isCampaign = type === 'campanhas';
@@ -433,7 +508,9 @@ if (workspace) {
     if (type === 'sistemas') {
       const atributos = readAttributes();
       if (!atributos) return;
-      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, atributos });
+      const pericias = readSkills();
+      if (!pericias) return;
+      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, atributos, pericias });
       if (error) {
         saveError.textContent = error;
         return;

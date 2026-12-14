@@ -143,25 +143,27 @@
 #campaign-dialog .gm-record-actions { justify-content: flex-end; }
 #campaign-save-error { color: #ffbaae; margin: 0.5rem 0 0; }
 #campaign-save-error:empty { display: none; }
-#system-attributes h3 {
+#system-skills p { color: var(--gm-muted); font-size: 1rem; }
+#system-attributes h3, #system-skills h3, .gm-card h3.gm-skill-title {
   margin: 1rem 0 0.5rem;
   color: var(--gold3);
   font: 1.1rem var(--font-display);
 }
-.gm-attribute {
+.gm-attribute, .gm-skill {
   display: grid;
   grid-template-columns: 2fr 1fr 1.4fr;
   gap: 0.4rem;
   border-top: 1px solid var(--border);
   padding-bottom: 0.75rem;
 }
-.gm-attribute label { min-width: 0; }
-.gm-attribute button { grid-column: 1 / -1; justify-self: end; }
+.gm-skill { grid-template-columns: 1.6fr 1.6fr 1.2fr; }
+.gm-attribute label, .gm-skill label { min-width: 0; }
+.gm-attribute button, .gm-skill button { grid-column: 1 / -1; justify-self: end; }
 .gm-attributes { padding: 0; list-style: none; overflow-wrap: anywhere; }
 .gm-attributes strong { color: var(--gold3); }
 @media (max-width: 480px) {
-  .gm-attribute { grid-template-columns: 1fr 1fr; }
-  .gm-attribute label:first-child { grid-column: 1 / -1; }
+  .gm-attribute, .gm-skill { grid-template-columns: 1fr 1fr; }
+  .gm-attribute label:first-child, .gm-skill label:first-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 640px) {

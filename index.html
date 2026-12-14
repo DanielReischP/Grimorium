@@ -275,6 +275,20 @@
       </template>
       <button type="button" class="gm-button" id="add-attribute">+ Adicionar atributo</button>
     </section>
+    <section id="system-skills" hidden aria-labelledby="skills-title">
+      <h3 id="skills-title">Perícias</h3>
+      <p>O vínculo com um atributo é opcional. O valor inicial é independente.</p>
+      <div id="skill-list"></div>
+      <template id="skill-template">
+        <div class="gm-skill">
+          <label>Perícia<input required maxlength="80" placeholder="Atletismo"></label>
+          <label>Atributo<select></select></label>
+          <label>Valor inicial<input type="number" required step="any" value="0"></label>
+          <button type="button" class="gm-button">Remover perícia</button>
+        </div>
+      </template>
+      <button type="button" class="gm-button" id="add-skill">+ Adicionar perícia</button>
+    </section>
     <p id="campaign-save-error" role="alert"></p>
     <div class="gm-record-actions">
       <button class="gm-button" type="button" id="campaign-cancel">Cancelar</button>
