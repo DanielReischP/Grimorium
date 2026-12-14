@@ -156,6 +156,8 @@ if (workspace) {
           !library.sistemas.every(item => typeof item?.id === 'string' && item.id &&
             typeof item.nome === 'string' && item.nome.trim() &&
             (item.descricao == null || typeof item.descricao === 'string') &&
+            (item.recursos === undefined || (Array.isArray(item.recursos) &&
+              item.recursos.every(validResource))) &&
             (item.pericias === undefined || (Array.isArray(item.pericias) &&
               item.pericias.every(skill => typeof skill?.id === 'string' &&
                 typeof skill.nome === 'string' && Number.isFinite(skill.valorInicial) &&
@@ -234,6 +236,14 @@ if (workspace) {
         }
         card.append(element('h3', 'gm-skill-title', 'Perícias'), list);
       }
+      if (system.recursos?.length) {
+        card.append(element('h3', 'gm-skill-title', 'Recursos'));
+        for (const resource of system.recursos) {
+          const meter = element('div', 'gm-meter');
+          renderMeter(meter, resource);
+          card.append(meter);
+        }
+      }
       const actions = element('div', 'gm-record-actions');
       actions.append(
         button('Editar', () => openEditor('sistemas', system)),
@@ -300,6 +310,82 @@ if (workspace) {
     const grid = element('div', 'gm-grid');
     for (const item of records) grid.append(isCampaign ? campaignCard(item) : journalCard(type, item));
     workspace.append(grid);
+  }
+
+  const resourceList = document.getElementById('resource-list');
+  const addResourceButton = document.getElementById('add-resource');
+
+  function validResource(resource) {
+    return typeof resource?.id === 'string' && typeof resource.nome === 'string' &&
+      resource.nome.trim() && /^#[0-9a-f]{6}$/i.test(resource.cor) &&
+      Number.isFinite(resource.maximo) && resource.maximo > 0 &&
+      Number.isFinite(resource.valorInicial) && resource.valorInicial >= 0 &&
+      resource.valorInicial <= resource.maximo;
+  }
+
+  function renderMeter(container, resource) {
+    const { nome, cor, valorInicial, maximo } = resource;
+    const bar = element('progress');
+    bar.max = maximo;
+    bar.value = valorInicial;
+    bar.style.setProperty('--meter-color', cor);
+    bar.setAttribute('aria-label', nome);
+    container.replaceChildren(element('strong', '', nome), ' · ' + valorInicial + ' / ' + maximo, bar);
+  }
+
+  function resourceFromRow(row) {
+    const [name, color, initial, max] = row.querySelectorAll('input');
+    return { id: row.dataset.id, nome: name.value.trim(), cor: color.value,
+      valorInicial: initial.valueAsNumber, maximo: max.valueAsNumber };
+  }
+
+  function addResource(resource) {
+    const row = document.getElementById('resource-template').content.firstElementChild.cloneNode(true);
+    const [name, color, initial, max] = row.querySelectorAll('input');
+    row.dataset.id = resource?.id ?? crypto.randomUUID();
+    if (resource) {
+      name.value = resource.nome;
+      color.value = resource.cor;
+      initial.value = resource.valorInicial;
+      max.value = resource.maximo;
+    }
+    function preview() {
+      const meter = row.querySelector('.gm-meter');
+      const current = resourceFromRow(row);
+      if (!current.nome) current.nome = 'Prévia';
+      if (validResource(current)) renderMeter(meter, current);
+      else meter.textContent = 'Use um máximo positivo e um valor inicial entre zero e o máximo.';
+    }
+    row.addEventListener('input', preview);
+    row.querySelector('button').onclick = () => {
+      row.remove();
+      addResourceButton.focus();
+    };
+    resourceList.append(row);
+    preview();
+    return name;
+  }
+
+  addResourceButton.onclick = () => addResource().focus();
+
+  function readResources() {
+    const resources = [];
+    const names = new Set();
+    for (const row of resourceList.children) {
+      const resource = resourceFromRow(row);
+      const key = resource.nome.toLocaleLowerCase('pt-BR');
+      if (!key || names.has(key) || !validResource(resource)) {
+        const nameError = !key || names.has(key);
+        saveError.textContent = nameError ? 'Cada recurso precisa de um nome exclusivo neste sistema.'
+          : 'Use um máximo positivo e um valor inicial entre zero e o máximo.';
+        const [name, , initial, max] = row.querySelectorAll('input');
+        (nameError ? name : resource.maximo <= 0 ? max : initial).focus();
+        return null;
+      }
+      names.add(key);
+      resources.push(resource);
+    }
+    return resources;
   }
 
   const attributeList = document.getElementById('attribute-list');
@@ -407,11 +493,14 @@ if (workspace) {
     form.reset();
     attributeList.replaceChildren();
     skillList.replaceChildren();
+    resourceList.replaceChildren();
+    document.getElementById('system-resources').hidden = type !== 'sistemas';
     document.getElementById('system-skills').hidden = type !== 'sistemas';
     document.getElementById('system-attributes').hidden = type !== 'sistemas';
     if (type === 'sistemas') {
       for (const attr of (item ?? source)?.atributos ?? []) addAttribute(attr);
       for (const skill of (item ?? source)?.pericias ?? []) addSkill(skill);
+      for (const resource of (item ?? source)?.recursos ?? []) addResource(resource);
     }
     saveError.textContent = '';
     const isCampaign = type === 'campanhas';
@@ -510,7 +599,9 @@ if (workspace) {
       if (!atributos) return;
       const pericias = readSkills();
       if (!pericias) return;
-      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, atributos, pericias });
+      const recursos = readResources();
+      if (!recursos) return;
+      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, atributos, pericias, recursos });
       if (error) {
         saveError.textContent = error;
         return;

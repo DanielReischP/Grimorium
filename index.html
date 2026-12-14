@@ -204,6 +204,21 @@
       </template>
       <button type="button" class="gm-button" id="add-skill">+ Adicionar perícia</button>
     </section>
+    <section id="system-resources" hidden aria-labelledby="resources-title">
+      <h3 id="resources-title">Barras de recursos</h3>
+      <div id="resource-list"></div>
+      <template id="resource-template">
+        <div class="gm-resource">
+          <label>Recurso<input required maxlength="80" placeholder="Vida, mana, sanidade…"></label>
+          <label>Cor<input type="color" value="#b8860b"></label>
+          <label>Valor inicial<input type="number" required step="any" min="0" value="10"></label>
+          <label>Máximo<input type="number" required step="any" min="0" value="10"></label>
+          <div class="gm-meter"></div>
+          <button type="button" class="gm-button">Remover recurso</button>
+        </div>
+      </template>
+      <button type="button" class="gm-button" id="add-resource">+ Adicionar recurso</button>
+    </section>
     <p id="campaign-save-error" role="alert"></p>
     <div class="gm-record-actions">
       <button class="gm-button" type="button" id="campaign-cancel">Cancelar</button>

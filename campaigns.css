@@ -144,7 +144,7 @@
 #campaign-save-error { color: #ffbaae; margin: 0.5rem 0 0; }
 #campaign-save-error:empty { display: none; }
 #system-skills p { color: var(--gm-muted); font-size: 1rem; }
-#system-attributes h3, #system-skills h3, .gm-card h3.gm-skill-title {
+#system-attributes h3, #system-skills h3, #system-resources h3, .gm-card h3.gm-skill-title {
   margin: 1rem 0 0.5rem;
   color: var(--gold3);
   font: 1.1rem var(--font-display);
@@ -157,6 +157,29 @@
   padding-bottom: 0.75rem;
 }
 .gm-skill { grid-template-columns: 1.6fr 1.6fr 1.2fr; }
+.gm-resource {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+  border-top: 1px solid var(--border);
+  padding-bottom: .8rem;
+}
+.gm-resource label { min-width: 0; }
+#campaign-dialog .gm-resource input[type=color] { height: 2.7rem; padding: .2rem; cursor: pointer; }
+.gm-resource button { grid-column: 1 / -1; justify-self: end; }
+.gm-meter { grid-column: 1 / -1; margin: .5rem 0; overflow-wrap: anywhere; }
+.gm-meter progress {
+  display: block;
+  width: 100%;
+  height: .8rem;
+  margin-top: .25rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  accent-color: var(--meter-color);
+}
+.gm-meter progress::-webkit-progress-bar { background: var(--bg3); }
+.gm-meter progress::-webkit-progress-value { background: var(--meter-color); }
+.gm-meter progress::-moz-progress-bar { background: var(--meter-color); }
 .gm-attribute label, .gm-skill label { min-width: 0; }
 .gm-attribute button, .gm-skill button { grid-column: 1 / -1; justify-self: end; }
 .gm-attributes { padding: 0; list-style: none; overflow-wrap: anywhere; }
