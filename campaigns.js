@@ -73,6 +73,7 @@ if (workspace) {
     }
 
     if (!showSheets) render();
+    else renderCards();
   }
 
   function route(view, campaignId = '') {
@@ -92,7 +93,7 @@ if (workspace) {
   function campaignCard(campaign) {
     const card = element('article', 'gm-card');
     const header = element('div', 'gm-card-header');
-    header.append(element('span', 'gm-system', campaign.sistema), element('span', 'gm-status', campaign.status));
+    header.append(element('span', 'gm-system', campaignSystem(campaign)?.nome || campaign.sistema), element('span', 'gm-status', campaign.status));
     card.append(header, element('h2', '', campaign.nome));
     if (campaign.descricao) card.append(element('p', 'gm-text', campaign.descricao));
 
@@ -594,6 +595,13 @@ if (workspace) {
     name.labels[0].querySelector('span').textContent = isCampaign ? 'Nome da campanha' : type === 'sistemas' ? 'Nome do sistema' : 'Título';
     form.elements.descricao.value = (source ?? item)?.descricao ?? '';
     form.elements.sistema.value = item?.sistema ?? '';
+    const systemChoice = form.elements.sistemaId;
+    systemChoice.replaceChildren(new Option('Sistema livre', ''), ...systemLibrary().map(s => new Option(s.nome, s.id)));
+    systemChoice.value = item?.sistemaId || '';
+    if (item?.sistemaId && !systemChoice.value) {
+      systemChoice.add(new Option(item.sistema + ' (fora da biblioteca)', item.sistemaId));
+      systemChoice.value = item.sistemaId;
+    }
     form.elements.status.value = item?.status ?? 'Planejada';
     form.elements.data.value = item?.data ?? '';
     form.elements.campanhaId.replaceChildren(...data.campanhas.map(campaign => new Option(campaign.nome, campaign.id)));
@@ -603,6 +611,10 @@ if (workspace) {
       field.hidden = !field.dataset.fields.split(' ').includes(type);
       field.querySelector('input, select').disabled = field.hidden;
     }
+    systemChoice.onchange = () => {
+      form.elements.sistema.closest('label').hidden = !isCampaign || !!systemChoice.value;
+    };
+    systemChoice.onchange();
 
     document.getElementById('campaign-dialog-title').textContent =
       source ? 'Duplicar sistema' :
@@ -666,7 +678,7 @@ if (workspace) {
 
     const record = { ...fields, nome, descricao: fields.descricao.trim(), id: item?.id ?? crypto.randomUUID() };
     if (type === 'campanhas') {
-      record.sistema = fields.sistema.trim() || 'Sistema livre';
+      record.sistema = campaignSystem(record)?.nome || fields.sistema.trim() || 'Sistema livre';
       record.previousNames = [...new Set([...(item?.previousNames ?? []), item?.nome].filter(value => value && value !== nome))];
       const normalized = nome.toLocaleLowerCase('pt-BR');
       const usedName = data.campanhas.some(campaign => campaign.id !== item?.id &&

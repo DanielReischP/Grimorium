@@ -6,6 +6,18 @@ Organizador de campanhas de RPG de mesa com fichas personalizáveis e rolagem de
 
 Abra `index.html` em um navegador moderno. Na tela **Campanhas**, cadastre uma mesa. Em **Minhas Fichas**, escolha **Nova Ficha**, informe o nome do personagem e selecione a campanha.
 
+## Sistemas e fórmulas
+
+1. Em **Sistemas**, crie ou edite um modelo. Cadastre Força com a sigla FOR e o valor inicial 12.
+2. Adicione Atletismo com base 2, selecione Força e escreva `BASE + ATR`. O resultado será 14. Sem fórmula, a perícia usa apenas a base.
+3. Para Vida, use `10 + FOR * 2` no máximo. O personagem pode ter, por exemplo, 8 de 34 pontos. Nesse campo, `BASE` representa o máximo fixo.
+4. Adicione um cálculo chamado Defesa com `10 + piso(([Atletismo] - 10) / 2)`. Clique em **Testar fórmulas** para conferir o resultado 12. Salve o sistema.
+5. Em **Campanhas**, selecione o sistema da biblioteca. Em **Minhas Fichas**, escolha a campanha e **Usar sistema da campanha** ou selecione diretamente um sistema. Fichas antigas continuam livres até você escolher um vínculo.
+
+Os cálculos aceitam siglas, nomes entre colchetes, parênteses, soma, subtração, multiplicação, divisão, `piso`, `teto`, `arred` e `abs`. As referências por nome precisam ser atualizadas se o nome mudar. Não use referências circulares.
+
+Os valores individuais são salvos por personagem e por sistema. As regras da biblioteca são recalculadas ao abrir a ficha. Sem o modelo local, a ficha usa a cópia da última gravação. Ao vincular uma ficha livre, os atributos numéricos de mesmo nome na seção Atributos são copiados uma vez. Os campos livres continuam separados. No rolador, escolha o valor calculado sem somar novamente um atributo já incluído na fórmula.
+
 ## Fichas e dados
 
 - Comece com uma ficha em branco ou adicione os campos de fantasia clássica.

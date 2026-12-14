@@ -808,3 +808,16 @@ body {
   .btn.mobile-appearance { display: inline-flex; }
   .theme-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+#sheet-rules:not(:empty) {
+  margin: .75rem 0; padding: 1rem; background: var(--bg);
+  border: 1px solid var(--border); border-radius: .5rem;
+  color: var(--parch3); overflow-wrap: anywhere;
+}
+#sheet-rules h4 { color: var(--gold3); font: 1rem var(--font-display); margin: 1rem 0 0; }
+.rule-grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+.rule-grid span, .sheet-fields dt small { display: block; font-size: .92rem; font-weight: normal; }
+.rule-grid span { color: var(--gold3); }
+.rule-grid progress, .sheet-fields progress { display: block; width: 100%; max-width: 12rem; height: .75rem; }
+#sheet-rule-error { color: #ffbcad; overflow-wrap: anywhere; }
+#sheet-rule-error:empty { display: none; }

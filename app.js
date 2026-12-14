@@ -136,7 +136,7 @@ function renderCards(){
       </div>
       <div class="card-body">
         <div class="card-name">${escapeHtml(f.nome)}</div>
-        <div class="card-meta">${escapeHtml([f.raca,f.alinhamento].filter(Boolean).join(' • '))}</div>
+        <div class="card-meta">${escapeHtml([characterSystem(f)?.nome,f.raca,f.alinhamento].filter(Boolean).join(' • '))}</div>
         <div ${Number(f.hpmax)>0 && String(f.hp).trim() && Number.isFinite(Number(f.hp)) ? '' : 'hidden'} class="hp-bar"><div class="hp-fill" style="width:${pct}%;background:${col}"></div></div>
         <div class="card-attrs">
           ${sheetSections(f).flatMap(section => section.campos).filter(field => field.valor && !["classe","raca","nivel","alinhamento"].includes(field.key)).slice(0,3).map(field => `<span class="attr-chip">${escapeHtml(field.nome)} ${escapeHtml(field.valor)}</span>`).join("")}
@@ -175,7 +175,7 @@ function openDetail(id){
   document.getElementById('detail-header-deco').textContent=meta.deco;
   document.getElementById('detail-avatar').textContent=meta.deco;
   document.getElementById('detail-name').textContent=f.nome;
-  document.getElementById('detail-meta').textContent=`${[f.classe,f.nivel,f.raca,f.alinhamento].filter(Boolean).join(' · ')}`;
+  document.getElementById('detail-meta').textContent=[characterSystem(f)?.nome,f.classe,f.nivel,f.raca,f.alinhamento].filter(Boolean).join(' · ');
 
   document.getElementById('detail-body').innerHTML = renderSheetSections(f);
 
@@ -231,7 +231,7 @@ function renderDetalhePagina(){
       <div class="detalhe-pagina-deco">${meta.deco}</div>
       <div class="detalhe-pagina-avatar">${meta.deco}</div>
       <div class="sheet-heading">
-        <div class="sheet-campaign">${escapeHtml(f.campanha || 'Sem campanha')}</div>
+        <div class="sheet-campaign">${escapeHtml([f.campanha || 'Sem campanha',characterSystem(f)?.nome].filter(Boolean).join(' · '))}</div>
         <h1 class="detalhe-pagina-nome">${escapeHtml(f.nome)}</h1>
         <div class="detalhe-pagina-meta">${escapeHtml([f.classe, f.nivel ? 'Nível ' + f.nivel : '', f.raca, f.alinhamento].filter(Boolean).join(' · '))}</div>
       </div>
@@ -247,7 +247,7 @@ function renderDetalhePagina(){
 //  MODAL FICHA
 // ════════════════════════════════
 // Fichas antigas recebem seções ao serem abertas. A gravação acontece apenas ao salvar.
-function sheetSections(f) {
+function manualSections(f) {
   if (Array.isArray(f.secoes)) return f.secoes;
   const field = (key, nome, valor) => ({ key, nome, valor: String(valor ?? '') });
   const stats = Object.entries(ATTR_FULL).map(([key, nome]) => field(key, nome, f[key]));
@@ -270,7 +270,9 @@ function renderSheetSections(f, full = false) {
     <h3 class="attr-block-title">${escapeHtml(section.nome)}</h3>
     <dl class="sheet-fields">${section.campos.map(field => {
       const roll = parseDice(field.valor) ? ` <button type="button" class="dice-field" data-roll-sheet="${escapeHtml(f.id)}" data-expression="${escapeHtml(field.valor)}" data-field="${escapeHtml(field.nome)}">Rolar</button>` : '';
-      return `<div><dt>${escapeHtml(field.nome)}</dt><dd>${escapeHtml(field.valor)}${roll}</dd></div>`;
+      const meter = field.max && /^#[0-9a-f]{6}$/i.test(field.cor)
+        ? ` / ${Number(field.max)}<progress aria-label="${escapeHtml(field.nome)}" max="${Number(field.max)}" value="${Number(field.valor)}" style="accent-color:${field.cor}"></progress>` : '';
+      return `<div><dt>${escapeHtml(field.nome)}${field.formula ? '<small>' + escapeHtml(field.formula) + '</small>' : ''}</dt><dd>${escapeHtml(field.valor)}${meter}${roll}</dd></div>`;
     }).join('')}</dl>
   </section>`);
   if (!full && f.campanha) sections.push(`<section class="attr-block"><h3 class="attr-block-title">Campanha</h3>${escapeHtml(f.campanha)}</section>`);
@@ -322,7 +324,8 @@ function openModalFicha(id=null) {
   document.getElementById('f-campanha').value = f?.campanha ?? '';
   document.getElementById('sheet-sections').replaceChildren();
   document.getElementById('classic-sheet').hidden = !!f;
-  const sections = f ? sheetSections(f) : [];
+  openCharacterRules(f);
+  const sections = f ? manualSections(f) : [];
   sections.forEach(addSheetSection);
   modal.classList.add('open');
   modal.querySelector('.modal-body').scrollTop = 0;
@@ -345,6 +348,8 @@ function saveModalFicha() {
       return;
     }
   }
+  const rules = saveCharacterRules();
+  if (!rules) return;
   const secoes = Array.from(modal.querySelectorAll('.sheet-section-editor'), block => ({
     nome: block.querySelector('input').value,
     campos: Array.from(block.querySelectorAll('.sheet-field-editor'), row => ({
@@ -352,7 +357,7 @@ function saveModalFicha() {
     }))
   }));
   const old = fichas.find(sheet => sheet.id === editingId);
-  const record = { ...old, id: old?.id ?? nextId, criado: old?.criado ?? 'agora', secoes,
+  const record = { ...old, ...rules, id: old?.id ?? nextId, criado: old?.criado ?? 'agora', secoes,
     nome: document.getElementById('f-nome').value,
     campanha: document.getElementById('f-campanha').value.trim() };
   const fields = secoes.flatMap(section => section.campos);
@@ -377,7 +382,7 @@ on('classic-sheet', button => {
   button.onclick = () => {
     const base = { classe:'Guerreiro', raca:'', alinhamento:'', nivel:1, hp:10, hpmax:10, ca:10 };
     for (const key of Object.keys(ATTR_FULL)) base[key] = 10;
-    sheetSections(base).forEach(addSheetSection);
+    manualSections(base).forEach(addSheetSection);
     button.hidden = true;
   };
 });
