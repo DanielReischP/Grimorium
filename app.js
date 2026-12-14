@@ -151,6 +151,7 @@ function renderCards(){
 
     colWrap.appendChild(card);
     grid.appendChild(colWrap);
+    if (f.aparencia) sheetAppearance.decorate(card, f.aparencia);
   });
 
   const addColWrap=document.createElement('div');
@@ -166,9 +167,27 @@ function renderCards(){
 // ════════════════════════════════
 //  DETAIL PANEL
 // ════════════════════════════════
+function customizeSheet(sheet) {
+  sheetAppearance.open(sheet, aparencia => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('grimoire_fichas') || 'null') || fichas;
+      const current = stored.find(item => item.id === sheet.id);
+      if (!current) return false;
+      const updated = stored.map(item => item.id === sheet.id ? { ...item, aparencia } : item);
+      localStorage.setItem('grimoire_fichas', JSON.stringify(updated));
+      fichas = updated;
+    } catch { return false; }
+    if (document.getElementById('detalhe-container')) renderDetalhePagina();
+    else openDetail(sheet.id);
+    showToast('Aparência da ficha salva.');
+  });
+}
+
 function openDetail(id){
   const f=fichas.find(x=>x.id===id); if(!f) return;
   selectedId=id;
+  sheetAppearance.decorate(document.getElementById('detail-panel'), f.aparencia);
+  document.getElementById('detail-look').onclick = () => customizeSheet(f);
   const meta = (Object.hasOwn(CLASS_META,f.classe) && CLASS_META[f.classe]) ||{color:'#3d1a0a',deco:'⚔'};
 
   document.getElementById('detail-header-bg').style.background=meta.color;
@@ -225,6 +244,7 @@ function renderDetalhePagina(){
   const crumb=document.getElementById('crumb-nome');
   if(crumb) crumb.textContent=f.nome;
   document.title=`${f.nome} | Grimorium`;
+  sheetAppearance.decorate(container, f.aparencia);
 
   container.innerHTML=`
     <div class="detalhe-pagina-header" style="background:${meta.color}">
@@ -236,11 +256,13 @@ function renderDetalhePagina(){
         <div class="detalhe-pagina-meta">${escapeHtml([f.classe, f.nivel ? 'Nível ' + f.nivel : '', f.raca, f.alinhamento].filter(Boolean).join(' · '))}</div>
       </div>
       <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" id="full-look">◐ Aparência da ficha</button>
         <button type="button" class="btn btn-gold" data-roll-sheet="${escapeHtml(f.id)}">⚄ Rolar dados</button>
         <a class="btn btn-primary" href="index.html?editar=${encodeURIComponent(f.id)}#fichas">✎ Editar ficha</a>
       </div>
     </div>
     <div class="sheet-full-sections">${renderSheetSections(f, true) || '<p>Edite a ficha para adicionar seções e características.</p>'}</div>`;
+  document.getElementById('full-look').onclick = () => customizeSheet(f);
 }
 
 // ════════════════════════════════
@@ -314,6 +336,7 @@ function addSheetSection(section = { nome:'', campos:[] }) {
   return block;
 }
 
+let draftAppearance;
 function openModalFicha(id=null) {
   const modal = document.getElementById('modal-ficha');
   if (!modal) return;
@@ -322,6 +345,17 @@ function openModalFicha(id=null) {
   document.getElementById('modal-ficha-title').textContent = f ? 'Editar ficha' : 'Nova ficha';
   document.getElementById('f-nome').value = f?.nome ?? '';
   document.getElementById('f-campanha').value = f?.campanha ?? '';
+  draftAppearance = f?.aparencia ?? null;
+  const lookStatus = document.getElementById('editor-look-status');
+  lookStatus.textContent = draftAppearance ? 'Personalizada' : 'Tema do site';
+  document.getElementById('editor-look').onclick = () => sheetAppearance.open({
+    nome: document.getElementById('f-nome').value,
+    campanha: document.getElementById('f-campanha').value,
+    aparencia: draftAppearance
+  }, settings => {
+    draftAppearance = settings;
+    lookStatus.textContent = (settings ? 'Personalizada' : 'Tema do site') + ' · Salve a ficha para confirmar.';
+  });
   document.getElementById('sheet-sections').replaceChildren();
   document.getElementById('classic-sheet').hidden = !!f;
   openCharacterRules(f);
@@ -358,6 +392,7 @@ function saveModalFicha() {
   }));
   const old = fichas.find(sheet => sheet.id === editingId);
   const record = { ...old, ...rules, id: old?.id ?? nextId, criado: old?.criado ?? 'agora', secoes,
+    aparencia: draftAppearance,
     nome: document.getElementById('f-nome').value,
     campanha: document.getElementById('f-campanha').value.trim() };
   const fields = secoes.flatMap(section => section.campos);

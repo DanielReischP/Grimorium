@@ -108,6 +108,7 @@
         <div class="detail-actions">
           <button class="btn btn-ghost btn-sm" id="detail-edit">✏ Editar</button>
           <button class="btn btn-gold btn-sm" id="detail-roll">🎲 Rolar dados</button>
+          <button class="btn btn-ghost btn-sm" id="detail-look">◐ Aparência da ficha</button>
           <button class="btn btn-ghost btn-sm" id="detail-export-pdf">⬇ PDF</button>
         </div>
       </div>
@@ -133,6 +134,8 @@
       <label class="form-label" for="f-campanha">Campanha</label>
       <input class="form-input" id="f-campanha" list="campaign-options" placeholder="Opcional"></div></div>
       <datalist id="campaign-options"></datalist>
+      <button type="button" class="btn btn-gold" id="editor-look">◐ Aparência da ficha</button>
+      <span id="editor-look-status"></span>
       <label for="f-system">Sistema de regras</label>
       <select id="f-system" class="form-input"></select>
       <div id="sheet-rules"></div>

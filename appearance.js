@@ -1,4 +1,4 @@
-(() => {
+const sheetAppearance = (() => {
   const key = 'grimorium_appearance_v1';
   const colors = {
     gold: 'Destaque', red: 'Botões principais', bg: 'Fundo da página',
@@ -83,8 +83,11 @@
   const message = byId('theme-message');
   const swatches = [...dialog.querySelectorAll('.theme-swatch')];
   const panels = [...dialog.querySelectorAll('[data-panel]')];
-  const body = document.body;
-  const style = body.style;
+  const sample = dialog.querySelector('.appearance-sample');
+  let body = document.body;
+  let style = body.style;
+  let onSheetApply = null;
+  let followSite = false;
   let applied = {};
   let saved = [];
   try { applied = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
@@ -107,18 +110,45 @@
 
   const defaults = {};
   const hexColor = /^#[0-9a-f]{6}$/i;
+  function setColor(target, name, value, standard) {
+    target.setProperty('--' + name, value === standard ? '' : value);
+    if (name === 'gold') {
+      for (const shade of ['gold2','gold3']) target.setProperty('--' + shade, value === standard ? '' : value);
+    }
+    if (name === 'card-bg' || name === 'red') {
+      const [r,g,b] = value.slice(1).match(/../g).map(n => parseInt(n,16));
+      const light = (r*299 + g*587 + b*114) > 140000;
+      target.setProperty(name === 'red' ? '--action-text' : '--card-ink',light ? '#241809' : '#fff5dd');
+    }
+  }
   function paint(name, value) {
     const input = byId('c-' + name);
     input.value = value;
     byId('hex-' + name).value = input.value;
-    style.setProperty('--' + name, input.value === defaults[name] ? '' : input.value);
-    if (name === 'gold') {
-      for (const shade of ['gold2','gold3']) style.setProperty('--' + shade, input.value === defaults[name] ? '' : input.value);
+    setColor(style, name, input.value, defaults[name]);
+  }
+
+  function decorate(node, settings) {
+    const target = node.style;
+    node.classList.toggle('sheet-palette', !!settings);
+    for (const swatch of swatches) {
+      const theme = swatch.dataset.theme;
+      if (theme) node.classList.toggle('theme-' + theme,settings?.theme === theme);
     }
-    if (name === 'card-bg' || name === 'red') {
-      const [r,g,b] = input.value.slice(1).match(/../g).map(n => parseInt(n,16));
-      const light = (r*299 + g*587 + b*114) > 140000;
-      style.setProperty(name === 'red' ? '--action-text' : '--card-ink',light ? '#241809' : '#fff5dd');
+    for (const name of [...Object.keys(colors),'gold2','gold3','action-text','card-ink',
+        'font-body','font-display','sheet-width','sheet-gap','card-radius']) target.removeProperty('--' + name);
+    if (!settings) return;
+    const computed = getComputedStyle(node);
+    for (const name of Object.keys(colors)) {
+      const value = settings[name];
+      if (hexColor.test(value)) setColor(target,name,value,computed.getPropertyValue('--' + name).trim());
+    }
+    for (const [name,options] of Object.entries(fonts)) {
+      if (options.includes(settings[name])) target.setProperty('--font-' + name,settings[name]);
+    }
+    for (const [name,[,min,max,,property]] of Object.entries(ranges)) {
+      const size = Number(settings[name]);
+      if (name !== 'sidebar' && size >= min && size <= max) target.setProperty('--' + property,size + 'px');
     }
   }
   for (const [name,label] of Object.entries(colors)) {
@@ -168,7 +198,15 @@
       paint(name,defaults[name]);
     }
   }
-  for (const swatch of swatches) swatch.onclick = () => chooseTheme(swatch.dataset.theme);
+  function markCustom() {
+    followSite = false;
+    message.textContent = '';
+  }
+  dialog.addEventListener('input',markCustom);
+  for (const swatch of swatches) swatch.onclick = () => {
+    markCustom();
+    chooseTheme(swatch.dataset.theme);
+  };
 
   function restore(settings) {
     chooseTheme(swatches.some(b => b.dataset.theme === settings.theme) ? settings.theme : '');
@@ -199,6 +237,7 @@
       const load = document.createElement('button');
       load.textContent = entry.name;
       load.onclick = () => {
+        markCustom();
         restore(entry.settings);
         message.textContent = 'Prévia de ' + entry.name + '.';
       };
@@ -210,7 +249,8 @@
         listThemes();
         message.textContent = 'Tema removido. Aplique para confirmar ou cancele para desfazer.';
       };
-      row.append(load,remove);
+      row.append(load);
+      if (!onSheetApply) row.append(remove);
       list.append(row);
     }
   }
@@ -235,9 +275,24 @@
   function close() {
     dialog.close();
     dialog.classList.remove('open');
+    onSheetApply = null;
+    body = document.body;
+    style = body.style;
+    sample.removeAttribute('style');
+    sample.className = 'appearance-sample';
     restore(applied);
   }
   byId('custom-apply').onclick = () => {
+    if (onSheetApply) {
+      const settings = followSite ? null : snapshot();
+      if (settings) delete settings.sidebar;
+      if (onSheetApply(settings) === false) {
+        message.textContent = 'Não foi possível salvar a ficha. Confira o armazenamento ou recarregue a página.';
+        return;
+      }
+      close();
+      return;
+    }
     const next = {...snapshot(),saved};
     try { localStorage.setItem(key,JSON.stringify(next)); }
     catch { message.textContent = 'Não foi possível salvar neste navegador.'; return; }
@@ -246,6 +301,12 @@
     showToast('Aparência salva.');
   };
   byId('custom-reset').onclick = () => {
+    if (onSheetApply) {
+      followSite = true;
+      restore(applied);
+      message.textContent = 'Clique em Aplicar para acompanhar o tema do site.';
+      return;
+    }
     restore({});
     message.textContent = 'Prévia do padrão. Seus temas serão mantidos.';
   };
@@ -255,15 +316,29 @@
     const rect = dialog.getBoundingClientRect();
     if (e.target === dialog && (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom)) close();
   };
-  for (const button of document.querySelectorAll('[data-action="custom"]')) {
-    button.onclick = () => {
-      saved = Array.isArray(applied.saved) ? applied.saved.filter(entry => typeof entry?.name === 'string' && entry.settings) : [];
-      byId('theme-name').value = '';
-      listThemes();
-      switchPanel(panels[0]);
-      dialog.classList.add('open');
-      dialog.showModal();
-      dialog.querySelector('.theme-swatch.active').focus();
-    };
+  function open(sheet, callback) {
+    const individual = !!sheet;
+    onSheetApply = callback;
+    followSite = false;
+    dialog.classList.toggle('for-sheet',individual);
+    byId('appearance-title').textContent = individual ? '✦ Aparência da ficha' : '✦ Aparência';
+    byId('custom-reset').textContent = individual ? 'Usar tema do site' : 'Restaurar padrão';
+    sample.querySelector('strong').textContent = individual ? sheet.nome || 'Novo personagem' : 'Lyra Silverstring';
+    sample.querySelector('.sample-paper div').textContent = individual ? sheet.campanha || 'Ficha de personagem' : 'Barda · Nível 4';
+    if (individual) {
+      sample.classList.add('sheet-palette');
+      body = sample;
+      style = sample.style;
+      restore(sheet.aparencia || applied);
+    }
+    saved = Array.isArray(applied.saved) ? applied.saved.filter(entry => typeof entry?.name === 'string' && entry.settings) : [];
+    byId('theme-name').value = '';
+    listThemes();
+    switchPanel(panels[0]);
+    dialog.classList.add('open');
+    dialog.showModal();
+    dialog.querySelector('.theme-swatch.active').focus();
   }
+  for (const button of document.querySelectorAll('[data-action="custom"]')) button.onclick = () => open();
+  return { open, decorate };
 })();
