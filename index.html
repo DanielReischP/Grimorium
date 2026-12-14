@@ -260,6 +260,19 @@
       <input type="date" name="data" max="9999-12-31" required>
     </label>
     <label>Descrição<textarea name="descricao" rows="5" maxlength="12000"></textarea></label>
+    <section id="system-attributes" hidden aria-labelledby="attributes-title">
+      <h3 id="attributes-title">Atributos</h3>
+      <div id="attribute-list"></div>
+      <template id="attribute-template">
+        <div class="gm-attribute">
+          <label>Nome<input required maxlength="60" placeholder="Força"></label>
+          <label>Sigla<input required maxlength="12" placeholder="FOR"></label>
+          <label>Valor inicial<input required type="number" step="any" value="0"></label>
+          <button type="button" class="gm-button">Remover</button>
+        </div>
+      </template>
+      <button type="button" class="gm-button" id="add-attribute">+ Adicionar atributo</button>
+    </section>
     <p id="campaign-save-error" role="alert"></p>
     <div class="gm-record-actions">
       <button class="gm-button" type="button" id="campaign-cancel">Cancelar</button>

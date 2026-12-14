@@ -155,7 +155,11 @@ if (workspace) {
           new Set(library.sistemas.map(item => item?.id)).size !== library.sistemas.length ||
           !library.sistemas.every(item => typeof item?.id === 'string' && item.id &&
             typeof item.nome === 'string' && item.nome.trim() &&
-            (item.descricao == null || typeof item.descricao === 'string'))) {
+            (item.descricao == null || typeof item.descricao === 'string') &&
+            (item.atributos === undefined || (Array.isArray(item.atributos) &&
+              item.atributos.every(attr => typeof attr?.id === 'string' &&
+                typeof attr.nome === 'string' && typeof attr.sigla === 'string' &&
+                Number.isFinite(attr.valorInicial)))))) {
         throw new Error('Biblioteca incompatível');
       }
       if (saved === null) localStorage.setItem(systemsKey, JSON.stringify(library));
@@ -206,6 +210,16 @@ if (workspace) {
       const card = element('article', 'gm-card');
       card.append(element('h2', '', system.nome));
       if (system.descricao) card.append(element('p', 'gm-text', system.descricao));
+      if (system.atributos?.length) {
+        const list = element('ul', 'gm-attributes');
+        list.setAttribute('aria-label', 'Atributos e valores iniciais');
+        for (const attr of system.atributos) {
+          const row = element('li');
+          row.append(element('strong', '', attr.sigla), ' · ', attr.nome, ' — ', String(attr.valorInicial));
+          list.append(row);
+        }
+        card.append(list);
+      }
       const actions = element('div', 'gm-record-actions');
       actions.append(
         button('Editar', () => openEditor('sistemas', system)),
@@ -274,10 +288,56 @@ if (workspace) {
     workspace.append(grid);
   }
 
+  const attributeList = document.getElementById('attribute-list');
+  const addAttributeButton = document.getElementById('add-attribute');
+
+  function addAttribute(attr) {
+    const row = document.getElementById('attribute-template').content.firstElementChild.cloneNode(true);
+    const [name, code, initial] = row.querySelectorAll('input');
+    row.dataset.id = attr?.id ?? crypto.randomUUID();
+    name.value = attr?.nome ?? '';
+    code.value = attr?.sigla ?? '';
+    initial.value = attr?.valorInicial ?? 0;
+    row.querySelector('button').addEventListener('click', () => {
+      row.remove();
+      addAttributeButton.focus();
+    });
+    attributeList.append(row);
+    return name;
+  }
+
+  addAttributeButton.addEventListener('click', () => addAttribute().focus());
+
+  function readAttributes() {
+    const names = new Set();
+    const codes = new Set();
+    const attributes = [];
+    for (const row of attributeList.children) {
+      const [name, code, initial] = row.querySelectorAll('input');
+      const nome = name.value.trim();
+      const sigla = code.value.trim().toLocaleUpperCase('pt-BR');
+      const key = nome.toLocaleLowerCase('pt-BR');
+      if (!nome || !sigla || names.has(key) || codes.has(sigla)) {
+        saveError.textContent = 'Cada atributo precisa de um nome e uma sigla exclusivos neste sistema.';
+        (!nome || names.has(key) ? name : code).focus();
+        return null;
+      }
+      names.add(key);
+      codes.add(sigla);
+      attributes.push({ id: row.dataset.id, nome, sigla, valorInicial: initial.valueAsNumber });
+    }
+    return attributes;
+  }
+
   function openEditor(type, item, source) {
     activeEditor = { type, item, source };
     editorTrigger = document.activeElement;
     form.reset();
+    attributeList.replaceChildren();
+    document.getElementById('system-attributes').hidden = type !== 'sistemas';
+    if (type === 'sistemas') {
+      for (const attr of (item ?? source)?.atributos ?? []) addAttribute(attr);
+    }
     saveError.textContent = '';
     const isCampaign = type === 'campanhas';
     const name = form.elements.nome;
@@ -371,7 +431,9 @@ if (workspace) {
     }
 
     if (type === 'sistemas') {
-      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record });
+      const atributos = readAttributes();
+      if (!atributos) return;
+      const error = saveSystem(item, { ...(item ?? activeEditor.source), ...record, atributos });
       if (error) {
         saveError.textContent = error;
         return;

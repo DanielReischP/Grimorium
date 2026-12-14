@@ -143,6 +143,26 @@
 #campaign-dialog .gm-record-actions { justify-content: flex-end; }
 #campaign-save-error { color: #ffbaae; margin: 0.5rem 0 0; }
 #campaign-save-error:empty { display: none; }
+#system-attributes h3 {
+  margin: 1rem 0 0.5rem;
+  color: var(--gold3);
+  font: 1.1rem var(--font-display);
+}
+.gm-attribute {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1.4fr;
+  gap: 0.4rem;
+  border-top: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+.gm-attribute label { min-width: 0; }
+.gm-attribute button { grid-column: 1 / -1; justify-self: end; }
+.gm-attributes { padding: 0; list-style: none; overflow-wrap: anywhere; }
+.gm-attributes strong { color: var(--gold3); }
+@media (max-width: 480px) {
+  .gm-attribute { grid-template-columns: 1fr 1fr; }
+  .gm-attribute label:first-child { grid-column: 1 / -1; }
+}
 
 @media (max-width: 640px) {
   .app:has(#campaign-workspace) { flex-direction: column; }
