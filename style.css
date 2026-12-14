@@ -797,3 +797,14 @@ body {
 .dice-selected button:hover { border-color: var(--gold2); }
 .dice-preview:not(:empty) { margin-top: .7rem; color: var(--gold3); font-weight: bold; }
 .dice-dialog output { overflow-wrap: anywhere; }
+
+.mobile-appearance { display: none; }
+#modal-custom:not(.open) { visibility: hidden; }
+#modal-custom .modal-close { background: var(--bg); }
+.sheet-full-sections { gap: var(--sheet-gap); }
+.sheet-full-sections .attr-block { flex-basis: var(--sheet-width); }
+.sheet-full-sections .sheet-wide { flex-basis: 100%; }
+@media (max-width: 760px) {
+  .btn.mobile-appearance { display: inline-flex; }
+  .theme-grid { grid-template-columns: repeat(3, 1fr); }
+}

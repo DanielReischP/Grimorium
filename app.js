@@ -393,37 +393,6 @@ function openCtx(e,id){
 }
 function closeCtx(){ const m=document.getElementById('ctx-menu'); if(m) m.classList.remove('open'); }
 
-function openCustomModal(){ const m=document.getElementById('modal-custom'); if(m) m.classList.add('open'); }
-function closeCustomModal(){ const m=document.getElementById('modal-custom'); if(m) m.classList.remove('open'); }
-
-function applyCustom(){
-  const gold=document.getElementById('c-gold').value;
-  const red=document.getElementById('c-red').value;
-  const bg=document.getElementById('c-bg').value;
-  const fd=document.getElementById('font-display-sel').value;
-  const fb=document.getElementById('font-body-sel').value;
-  const sw=document.getElementById('r-sidebar').value;
-
-  const root=document.documentElement;
-  root.style.setProperty('--gold', gold);
-  root.style.setProperty('--gold2', gold);
-  root.style.setProperty('--red',  red);
-  root.style.setProperty('--bg',   bg);
-  root.style.setProperty('--font-display', fd);
-  root.style.setProperty('--font-body',    fb);
-  root.style.setProperty('--sidebar-w',    sw+'px');
-  closeCustomModal();
-  showToast('🎨 Tema aplicado!');
-}
-
-function resetCustom(){
-  const root=document.documentElement;
-  ['--gold','--gold2','--gold3','--red','--red2','--bg','--bg2','--font-display','--font-body','--sidebar-w'].forEach(v=>root.style.removeProperty(v));
-  document.body.className='';
-  document.querySelectorAll('.theme-swatch').forEach(s=>s.classList.toggle('active',!s.dataset.theme));
-  showToast('↺ Tema resetado!');
-}
-
 // ════════════════════════════════
 //  EXPORT
 // ════════════════════════════════
@@ -477,12 +446,7 @@ document.querySelectorAll('.nav-item[data-action]').forEach(item=>{
       return; 
     }
     
-    if(action==='custom') { 
-      if(document.getElementById('modal-custom')) {
-        openCustomModal();
-      }
-      return; 
-    }
+
     
   });
 });
@@ -495,23 +459,6 @@ on('modal-ficha-close',  btn=>{ btn.onclick=closeModalFicha; });
 on('modal-ficha-cancel', btn=>{ btn.onclick=closeModalFicha; });
 on('modal-ficha-save',   btn=>{ btn.onclick=saveModalFicha; });
 on('modal-ficha', modal=>{ modal.addEventListener('click',e=>{ if(e.target===e.currentTarget) closeModalFicha(); }); });
-
-on('modal-custom-close', btn=>{ btn.onclick=closeCustomModal; });
-on('custom-apply', btn=>{ btn.onclick=applyCustom; });
-on('custom-reset', btn=>{ btn.onclick=resetCustom; });
-on('modal-custom', modal=>{ modal.addEventListener('click',e=>{ if(e.target===e.currentTarget) closeCustomModal(); }); });
-
-document.querySelectorAll('.theme-swatch').forEach(sw=>{
-  sw.onclick=()=>{
-    document.querySelectorAll('.theme-swatch').forEach(s=>s.classList.remove('active'));
-    sw.classList.add('active');
-    document.body.className = sw.dataset.theme ? 'theme-'+sw.dataset.theme : '';
-  };
-});
-
-on('r-sidebar', el=>{ el.oninput=function(){ document.getElementById('r-sidebar-val').textContent=this.value+'px'; }; });
-on('r-cards',   el=>{ el.oninput=function(){ document.getElementById('r-cards-val').textContent=this.value+'px'; }; });
-on('r-gap',     el=>{ el.oninput=function(){ document.getElementById('r-gap-val').textContent=this.value+'px'; }; });
 
 document.querySelectorAll('.tab').forEach(t=>{
   t.onclick=()=>{
@@ -575,7 +522,7 @@ document.addEventListener('click', e=>{
 document.addEventListener('keydown',e=>{
   if(document.querySelector('.dice-dialog[open]')) return;
   if(document.getElementById('campaign-dialog')?.open) return;
-  if(e.key==='Escape'){ closeModalFicha(); closeCustomModal(); closeDetail(); closeCtx(); }
+  if(e.key==='Escape'){ closeModalFicha(); closeDetail(); closeCtx(); }
   if(e.key==='n'&&!document.getElementById('content')?.hidden&&!e.target.matches('input,select,textarea')) openModalFicha();
 });
 

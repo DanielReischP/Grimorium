@@ -33,6 +33,7 @@
       <a class="nav-item active" href="index.html#fichas"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Minhas Fichas</span></a>
       <a class="nav-item" href="index.html#sistemas"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Sistemas</span></a>
     </nav>
+    <button class="nav-item" type="button" id="nav-custom" data-action="custom"><span class="nav-icon" aria-hidden="true">◐</span><span class="nav-label">Aparência</span></button>
   </aside>
 
   <!-- ══ MAIN ══ -->
@@ -45,6 +46,7 @@
         <div class="topbar-crumb"><a href="index.html" class="link-voltar">Grimorium</a> › <span id="crumb-nome">Detalhe</span></div>
       </div>
       <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm mobile-appearance" data-action="custom">◐ Aparência</button>
         <a href="index.html#fichas" class="btn btn-ghost btn-sm">Voltar para Fichas</a>
       </div>
     </div>
@@ -67,9 +69,11 @@
 
 </div><!-- /app -->
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <!-- Bootstrap 5 JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="dice.js"></script>
+<script src="appearance.js"></script>
 <script src="app.js"></script>
 
 </body>

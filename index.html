@@ -145,91 +145,6 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="modal-custom">
-  <div class="grimorium-modal custom-modal">
-    <div class="modal-header">
-      <span style="font-size:18px">🎨</span>
-      <div class="modal-title">Customizar Interface</div>
-      <div class="modal-close" id="modal-custom-close">✕</div>
-    </div>
-    <div class="modal-body">
-
-      <div class="custom-section">
-        <div class="custom-section-title">Tema de Cor</div>
-        <div class="theme-grid">
-          <div class="theme-swatch active" data-theme="" style="background:linear-gradient(135deg,#1a1208,#b8860b)"><span>Clássico</span></div>
-          <div class="theme-swatch" data-theme="shadow" style="background:linear-gradient(135deg,#0d0d18,#7b68ee)"><span>Sombra</span></div>
-          <div class="theme-swatch" data-theme="blood" style="background:linear-gradient(135deg,#1a0808,#cc2200)"><span>Sangue</span></div>
-          <div class="theme-swatch" data-theme="forest" style="background:linear-gradient(135deg,#0a140a,#4a8b2a)"><span>Floresta</span></div>
-          <div class="theme-swatch" data-theme="ocean" style="background:linear-gradient(135deg,#0a0e1a,#1a6b8b)"><span>Oceano</span></div>
-        </div>
-      </div>
-
-      <div class="custom-section">
-        <div class="custom-section-title">Cores Personalizadas</div>
-        <div class="color-row">
-          <span class="color-label">Cor de Destaque (Ouro)</span>
-          <input type="color" class="color-input" id="c-gold" value="#b8860b">
-        </div>
-        <div class="color-row">
-          <span class="color-label">Cor de Perigo (Vermelho)</span>
-          <input type="color" class="color-input" id="c-red" value="#8b1a1a">
-        </div>
-        <div class="color-row">
-          <span class="color-label">Fundo Principal</span>
-          <input type="color" class="color-input" id="c-bg" value="#1a1208">
-        </div>
-      </div>
-
-      <div class="custom-section">
-        <div class="custom-section-title">Tipografia</div>
-        <div class="font-option">
-          <span class="color-label">Fonte dos Títulos</span>
-          <select class="font-select" id="font-display-sel">
-            <option value="'Cinzel', serif">Cinzel (Clássica)</option>
-            <option value="'IM Fell English', serif">IM Fell English</option>
-            <option value="Georgia, serif">Georgia</option>
-            <option value="'Times New Roman', serif">Times New Roman</option>
-          </select>
-        </div>
-        <div class="font-option">
-          <span class="color-label">Fonte do Corpo</span>
-          <select class="font-select" id="font-body-sel">
-            <option value="'Crimson Text', serif">Crimson Text</option>
-            <option value="Georgia, serif">Georgia</option>
-            <option value="'IM Fell English', serif">IM Fell English</option>
-            <option value="Palatino, serif">Palatino</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="custom-section">
-        <div class="custom-section-title">Layout & Espaçamento</div>
-        <div class="range-row">
-          <span class="range-label">Largura Sidebar</span>
-          <input type="range" class="range-input" id="r-sidebar" min="160" max="280" value="220">
-          <span class="range-val" id="r-sidebar-val">220px</span>
-        </div>
-        <div class="range-row">
-          <span class="range-label">Tamanho dos Cards</span>
-          <input type="range" class="range-input" id="r-cards" min="160" max="280" value="200">
-          <span class="range-val" id="r-cards-val">200px</span>
-        </div>
-        <div class="range-row">
-          <span class="range-label">Espaço entre cards</span>
-          <input type="range" class="range-input" id="r-gap" min="6" max="28" value="14">
-          <span class="range-val" id="r-gap-val">14px</span>
-        </div>
-      </div>
-
-      <div class="form-footer">
-        <button class="btn btn-ghost" id="custom-reset">↺ Resetar</button>
-        <button class="btn btn-primary" id="custom-apply">✦ Aplicar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <div class="ctx-menu" id="ctx-menu">
   <div class="ctx-item" id="ctx-view">👁 Visualizar</div>
   <div class="ctx-item" id="ctx-edit">✏ Editar</div>
@@ -301,6 +216,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="dice.js"></script>
+<script src="appearance.js"></script>
 <script src="app.js"></script>
 <script src="campaigns.js"></script>
 </body>
